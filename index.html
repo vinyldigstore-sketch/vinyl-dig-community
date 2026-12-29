@@ -1109,4 +1109,32 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
 })();
 </script>
 
+
+<script>
+(function(){
+ document.addEventListener('click',function(event){
+  const link=event.target.closest('.community-bottom-nav a');
+  if(!link)return;
+  const shell=document.querySelector('main.community-only');
+  if(!shell)return;
+  if(link.matches('[data-community-nav="profile"]')){
+   event.preventDefault();event.stopImmediatePropagation();
+   shell.classList.remove('home-feed-mode');shell.classList.add('profile-only-mode');
+   const profile=document.getElementById('profilePanel');
+   const collectors=document.getElementById('communityProfiles');
+   const feed=document.getElementById('communityFeed');
+   const composer=document.getElementById('communityComposerDetails');
+   if(profile)profile.style.display='block';
+   if(collectors)collectors.style.display='none';
+   if(feed){feed.style.display='none';feed.classList.remove('community-post-detail-mode');}
+   if(composer){composer.open=false;composer.style.display='none';}
+   if(typeof activeCommunityPostId!=='undefined')activeCommunityPostId=null;
+   if(typeof loadOwnCommunityPostGrid==='function')loadOwnCommunityPostGrid();
+   window.scrollTo({top:0,behavior:'auto'});
+  }else{
+   shell.classList.remove('profile-only-mode');
+  }
+ },true);
+})();
+</script>
 </body></html>
