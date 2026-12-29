@@ -270,6 +270,19 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 .community-only.collectors-only-mode #communityProfiles #publicProfileDetail{display:none}
 .community-only.collectors-only-mode #communityProfiles #publicProfileDetail[style*="display: block"]{display:block!important}
 
+
+/* Selected collector: account identity/actions at the top, then one gallery. */
+#communityProfiles.collector-detail-open #publicProfileList{display:none!important}
+#communityProfiles.collector-detail-open #publicProfileDetail{display:block!important}
+#publicProfileDetail .collector-gallery-header{margin:0 0 16px!important;padding:0 0 14px!important;border-bottom:1px solid var(--line)!important}
+#publicProfileDetail .collector-account-card{display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;min-width:0!important}
+#publicProfileDetail .collector-account-avatar{display:block!important;flex:0 0 68px!important;width:68px!important;height:68px!important;object-fit:cover!important;border-radius:50%!important;border:1px solid var(--gold)!important}
+#publicProfileDetail .collector-account-meta{min-width:0!important;flex:1!important}
+#publicProfileDetail .collector-account-meta h3{font:600 22px Georgia,serif!important;letter-spacing:.04em!important;margin:0 0 4px!important;color:var(--ink)!important}
+#publicProfileDetail .collector-account-meta p{font-size:13px!important;color:var(--muted)!important;margin:0 0 8px!important}
+#publicProfileDetail .collector-account-actions{display:flex!important;gap:8px!important;flex-wrap:wrap!important}
+#publicProfileDetail .collector-account-actions .filter{margin:0!important}
+
 </style>
 </head>
 <body>
@@ -807,9 +820,11 @@ async function loadPublicCollectorProfiles(){
   if(session&&session.user.id!==data.id){
    const {data:existingFollow}=await db.from("follows").select("status").eq("follower_id",session.user.id).eq("following_id",data.id).maybeSingle();
    const label=existingFollow?.status==="accepted"?"FOLLOWING":existingFollow?.status==="pending"?"REQUESTED":"FOLLOW";
-   detailFollow='<button type="button" class="filter community-follow" data-user-id="'+escapeProfileText(data.id)+'" style="margin:10px 0">'+label+'</button>';
+   detailFollow='<div class="collector-account-actions"><button type="button" class="filter community-follow" data-user-id="'+escapeProfileText(data.id)+'">'+label+'</button>'+(existingFollow?.status==="accepted"?'<button type="button" class="filter dm-start" data-user-id="'+escapeProfileText(data.id)+'" data-username="'+escapeProfileText(data.username)+'">MESSAGE</button>':"")+'</div>';
   }
-  detail.innerHTML='<header class="collector-gallery-header"><h3>'+escapeProfileText(data.username)+'</h3></header>';
+  const accountAvatar=data.avatar_url?'<img src="'+escapeProfileText(data.avatar_url)+'" alt="" class="collector-account-avatar">':'<span class="collector-account-avatar collector-avatar-placeholder">V</span>';
+  const accountPlace=[data.city,data.country].filter(Boolean).map(escapeProfileText).join(", ");
+  detail.innerHTML='<header class="collector-gallery-header"><div class="collector-account-card">'+accountAvatar+'<div class="collector-account-meta"><h3>'+escapeProfileText(data.username)+'</h3><p>'+accountPlace+'</p>'+detailFollow+'</div></div></header>';
   let collectionHtml='<section style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line)"><div class="detail-label">PUBLIC RECORD COLLECTION</div><p style="color:var(--muted);font-size:12px">このコレクターはコレクションを公開していません。</p></section>';
   const {data:visibility}=await db.from("collection_visibility").select("is_public").eq("user_id",data.id).maybeSingle();
   if(visibility?.is_public){
@@ -831,6 +846,7 @@ async function loadPublicCollectorProfiles(){
   detail.style.display="block";status.textContent="";
   }
  }
+ section.classList.toggle("collector-detail-open",!!target&&selectedCollectorIsPublic);
  const {data,error}=await db.from("profiles").select("id,username,avatar_url,country,city").eq("is_public",true).order("username").limit(60);
  if(error){console.error("[COMMUNITY profiles]",error);if(!target)status.textContent="コレクター一覧を読み込めませんでした。";return;}
  let followStatus={};
