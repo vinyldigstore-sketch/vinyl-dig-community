@@ -816,16 +816,10 @@ async function loadPublicCollectorProfiles(){
   const avatar=data.avatar_url?'<img src="'+escapeProfileText(data.avatar_url)+'" alt="Collector avatar" style="width:104px;height:104px;object-fit:cover;border-radius:50%;border:1px solid var(--gold);margin-bottom:12px">':"";
   const genres=(data.favorite_genres||[]).map(escapeProfileText).join(" · ");
   const artists=(data.favorite_artists||[]).map(escapeProfileText).join(" · ");
-  let detailFollow="";
-  if(session&&session.user.id!==data.id){
-   const {data:existingFollow}=await db.from("follows").select("status").eq("follower_id",session.user.id).eq("following_id",data.id).maybeSingle();
-   const label=existingFollow?.status==="accepted"?"FOLLOWING":existingFollow?.status==="pending"?"REQUESTED":"FOLLOW";
-   detailFollow='<div class="collector-account-actions"><button type="button" class="filter community-follow" data-user-id="'+escapeProfileText(data.id)+'">'+label+'</button>'+(existingFollow?.status==="accepted"?'<button type="button" class="filter dm-start" data-user-id="'+escapeProfileText(data.id)+'" data-username="'+escapeProfileText(data.username)+'">MESSAGE</button>':"")+'</div>';
-  }
   const accountAvatar=data.avatar_url?'<img src="'+escapeProfileText(data.avatar_url)+'" alt="" class="collector-account-avatar">':'<span class="collector-account-avatar collector-avatar-placeholder">V</span>';
   const accountPlace=[data.city,data.country].filter(Boolean).map(escapeProfileText).join(", ");
-  detail.innerHTML='<header class="collector-gallery-header"><div class="collector-account-card">'+accountAvatar+'<div class="collector-account-meta"><h3>'+escapeProfileText(data.username)+'</h3><p>'+accountPlace+'</p>'+detailFollow+'</div></div></header>';
-  let collectionHtml='<section style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line)"><div class="detail-label">PUBLIC RECORD COLLECTION</div><p style="color:var(--muted);font-size:12px">このコレクターはコレクションを公開していません。</p></section>';
+  detail.innerHTML='<header class="collector-gallery-header"><div class="collector-account-card">'+accountAvatar+'<div class="collector-account-meta"><h3>'+escapeProfileText(data.username)+'</h3>'+(accountPlace?'<p>'+accountPlace+'</p>':'')+'</div></div></header>';
+  let collectionHtml='<section style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line)"><div class="detail-label">MY RECORD COLLECTION</div><p style="color:var(--muted);font-size:12px">このコレクターはコレクションを公開していません。</p></section>';
   const {data:visibility}=await db.from("collection_visibility").select("is_public").eq("user_id",data.id).maybeSingle();
   if(visibility?.is_public){
    const {data:publicRecords,error:recordsError}=await db.from("user_records").select("record_id,added_at,records(artist,album,genre,cover_image_url,article_url)").eq("user_id",data.id).order("added_at",{ascending:false});
