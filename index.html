@@ -1262,7 +1262,7 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
 (function(){
  const shell=document.querySelector('main.community-only');
  if(!shell)return;
- const modes=['home-feed-mode','following-feed-mode','profile-only-mode','post-only-mode','dm-only-mode'];
+ const modes=['home-feed-mode','following-feed-mode','profile-only-mode','post-only-mode','dm-only-mode','collectors-only-mode'];
  const get=id=>document.getElementById(id);
  document.addEventListener('click',function(event){
   const link=event.target.closest('[data-community-nav]');
