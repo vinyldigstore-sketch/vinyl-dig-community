@@ -823,7 +823,7 @@ async function loadPublicCollectorProfiles(){
   const {data:visibility}=await db.from("collection_visibility").select("is_public").eq("user_id",data.id).maybeSingle();
   if(visibility?.is_public){
    const {data:publicRecords,error:recordsError}=await db.from("user_records").select("record_id,added_at,records(artist,album,genre,cover_image_url,article_url)").eq("user_id",data.id).order("added_at",{ascending:false});
-   if(recordsError){console.error("[PUBLIC COLLECTION]",recordsError);collectionHtml='<section style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line)"><div class="detail-label">PUBLIC RECORD COLLECTION</div><p style="color:var(--muted);font-size:12px">コレクションを読み込めませんでした。</p></section>';}
+   if(recordsError){console.error("[PUBLIC COLLECTION]",recordsError);collectionHtml='<section style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line)"><div class="detail-label">MY RECORD COLLECTION</div><p style="color:var(--muted);font-size:12px">コレクションを読み込めませんでした。</p></section>';}
    else {
     const publicRows=(publicRecords||[]).filter(row=>row.records);
     const tiles=publicRows.map(row=>{
