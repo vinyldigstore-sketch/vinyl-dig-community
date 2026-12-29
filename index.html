@@ -475,7 +475,7 @@ async function loadCollectorProfile(){
  const profileHeader=el("myCommunityProfileHeader");
  if(profileHeader){
   const avatar=el("myCommunityProfileAvatar"),username=data?.username||"COLLECTOR";
-  avatar.innerHTML=data?.avatar_url?'<img src="'+escapeProfileText(data.avatar_url)+'" alt="">':"V";
+  const avatarUrl=safePostUrl(data?.avatar_url||"");avatar.innerHTML=avatarUrl?'<img src="'+escapeProfileText(avatarUrl)+'" alt="">':"V";
   el("myCommunityProfileName").textContent=username;
   el("myCommunityProfileBio").textContent=[data?.bio||"",[data?.city,data?.country].filter(Boolean).join(", ")].filter(Boolean).join("\\n");
   profileHeader.style.display="flex";
