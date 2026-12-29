@@ -157,6 +157,35 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 .community-only.following-feed-mode #communityFeedTitle{display:block!important}
 .community-only.following-feed-mode #communityPostStatus{display:block!important}
 .community-only.following-feed-mode #communityPostList{display:grid!important;gap:14px!important}
+
+/* POST tab: show only the composer; DM has its own navigation destination. */
+@media(max-width:760px){
+ .community-only.post-only-mode > :not(#communityFeed):not(.community-bottom-nav){display:none!important}
+ .community-only.post-only-mode #communityFeed{display:block!important;margin:0!important;padding:18px 0 100px!important;border:0!important;background:transparent!important}
+ .community-only.post-only-mode #communityFeed > :not(#communityComposerDetails){display:none!important}
+ .community-only.post-only-mode #communityComposerDetails{display:block!important;margin:0!important}
+ .community-only.post-only-mode #communityComposerDetails>summary{display:none!important}
+ .community-only.post-only-mode #communityPostForm{margin:0!important}
+ .community-only.dm-only-mode > :not(#communityFeed):not(.community-bottom-nav){display:none!important}
+ .community-only.dm-only-mode #communityFeed{display:block!important;margin:0!important;padding:18px 0 100px!important;border:0!important;background:transparent!important}
+ .community-only.dm-only-mode #communityFeed > :not(#directMessages){display:none!important}
+ .community-only.dm-only-mode #directMessages{display:block!important;margin:0!important;padding:0!important}
+ .community-only.dm-only-mode #dmPanel{display:block!important}
+ .community-bottom-nav a[data-community-nav="dm"] span{font-size:20px}
+}
+@media(min-width:761px){
+ .community-only.post-only-mode > :not(#communityFeed):not(.community-bottom-nav){display:none!important}
+ .community-only.post-only-mode #communityFeed{display:block!important}
+ .community-only.post-only-mode #communityFeed > :not(#communityComposerDetails){display:none!important}
+ .community-only.post-only-mode #communityComposerDetails{display:block!important}
+ .community-only.post-only-mode #communityComposerDetails>summary{display:none!important}
+ .community-only.dm-only-mode > :not(#communityFeed):not(.community-bottom-nav){display:none!important}
+ .community-only.dm-only-mode #communityFeed{display:block!important}
+ .community-only.dm-only-mode #communityFeed > :not(#directMessages){display:none!important}
+ .community-only.dm-only-mode #directMessages{display:block!important}
+ .community-only.dm-only-mode #dmPanel{display:block!important}
+}
+
 </style>
 </head>
 <body>
@@ -268,7 +297,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 <div class="controls" style="margin-top:18px"><button class="filter active" id="catalogTab">DISCOVER CATALOG</button><button class="filter" id="collectionTab">MY COLLECTION</button></div><nav class="filters" id="filters" aria-label="Genre filters"></nav>
 <section class="grid" id="grid" aria-live="polite"></section>
 <footer class="note">VINYL DIG · MY RECORD COLLECTION<br>公開カタログは誰でも閲覧できます。コレクションはログイン中の本人だけが閲覧できます。アルバム画像の権利は各権利者に帰属します。</footer>
-<nav class="community-bottom-nav" aria-label="Community navigation"><a href="#communityFeed" data-community-nav="home"><span>⌂</span>HOME</a><a href="#communityProfiles"><span>◎</span>COLLECTORS</a><a href="#communityComposerDetails" data-community-nav="post"><span>＋</span>POST</a><a href="#communityFeed" data-community-nav="feed"><span>▤</span>FEED</a><a href="#profilePanel" data-community-nav="profile"><span>◉</span>PROFILE</a></nav>
+<nav class="community-bottom-nav" aria-label="Community navigation"><a href="#communityFeed" data-community-nav="home"><span>⌂</span>HOME</a><a href="#communityProfiles"><span>◎</span>COLLECTORS</a><a href="#communityComposerDetails" data-community-nav="post"><span>＋</span>POST</a><a href="#communityFeed" data-community-nav="feed"><span>▤</span>FEED</a><a href="#directMessages" data-community-nav="dm"><span>✉</span>DM</a><a href="#profilePanel" data-community-nav="profile"><span>◉</span>PROFILE</a></nav>
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="dialog"><button class="close" id="close" aria-label="Close">×</button><div id="detailCover"></div><div><div class="detail-label" id="detailGenre"></div><h2 id="detailTitle"></h2><div id="detailArtist" class="artist"></div><p id="detailDesc"></p><div class="meta"><span id="detailRarity" class="rarity"></span><span id="detailYear" class="genre"></span></div><a class="link" id="detailLink" href="#" target="_blank" rel="noopener">READ RELATED ARTICLE ↗</a></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1281,4 +1310,49 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
  });
 })();
 </script>
+
+<script>
+/* Dedicated POST and DM destinations; keep each tab focused on one task. */
+(function(){
+ const shell=document.querySelector('main.community-only');
+ if(!shell)return;
+ function hideSections(){
+  const profile=document.getElementById('profilePanel');
+  const collectors=document.getElementById('communityProfiles');
+  const feed=document.getElementById('communityFeed');
+  const composer=document.getElementById('communityComposerDetails');
+  if(profile)profile.style.display='none';
+  if(collectors)collectors.style.display='none';
+  if(feed){feed.style.display='block';feed.classList.remove('community-post-detail-mode');}
+  if(composer){composer.open=true;composer.style.display='block';}
+  if(typeof activeCommunityPostId!=='undefined')activeCommunityPostId=null;
+ }
+ document.addEventListener('click',function(event){
+  const post=event.target.closest('[data-community-nav="post"]');
+  const dm=event.target.closest('[data-community-nav="dm"]');
+  if(!post&&!dm)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  shell.classList.remove('home-feed-mode','following-feed-mode','profile-only-mode','dm-only-mode','post-only-mode');
+  hideSections();
+  const composer=document.getElementById('communityComposerDetails');
+  const dmSection=document.getElementById('directMessages');
+  if(post){
+   shell.classList.add('post-only-mode');
+   if(composer){composer.open=true;composer.style.display='block';}
+   if(dmSection)dmSection.style.display='none';
+   window.scrollTo({top:0,behavior:'smooth'});
+  }else{
+   shell.classList.add('dm-only-mode');
+   if(composer){composer.open=false;composer.style.display='none';}
+   if(dmSection)dmSection.style.display='block';
+   const panel=document.getElementById('dmPanel');
+   if(panel)panel.style.display='block';
+   if(typeof loadDirectMessages==='function')loadDirectMessages();
+   window.scrollTo({top:0,behavior:'smooth'});
+  }
+ },true);
+})();
+</script>
+
 </body></html>
