@@ -899,7 +899,16 @@ async function loadCommunityPosts(focusPostId=null,feedMode="all"){
  const panel=el("communityFeed"),list=el("communityPostList"),status=el("communityPostStatus");
  if(!session){panel.style.display="none";list.innerHTML="";return;}
  panel.style.display="block";status.textContent="投稿を読み込み中…";
- const {data:posts,error}=await db.from("community_posts").select("id,user_id,body,image_url,visibility,created_at").order("created_at",{ascending:false}).limit(30);
+ let followedIds=null;
+ if(feedMode==="following"&&!activeCommunityPostId){
+  const {data:relations,error:followError}=await db.from("follows").select("following_id").eq("follower_id",session.user.id).eq("status","accepted");
+  if(followError){console.error("[COMMUNITY following feed]",followError);status.textContent="FEEDを読み込めませんでした。";list.innerHTML="";return;}
+  followedIds=[...new Set((relations||[]).map(row=>row.following_id))];
+ }
+ let postsQuery=db.from("community_posts").select("id,user_id,body,image_url,visibility,created_at");
+ if(followedIds&&followedIds.length)postsQuery=postsQuery.in("user_id",followedIds);
+ const postResult=followedIds&&!followedIds.length?{data:[],error:null}:await postsQuery.order("created_at",{ascending:false}).limit(30);
+ const {data:posts,error}=postResult;
  if(error){console.error("[COMMUNITY posts]",error);status.textContent="投稿を読み込めませんでした。";return;}
  let visiblePosts=posts||[];
  const requestedFocusPostId=activeCommunityPostId||focusPostId;
@@ -908,13 +917,7 @@ async function loadCommunityPosts(focusPostId=null,feedMode="all"){
   if(focused.error)console.error("[COMMUNITY focused post]",focused.error);
   if(focused.data)visiblePosts=[focused.data,...visiblePosts];
  }
- let feedPosts=visiblePosts;
- if(feedMode==="following"&&!activeCommunityPostId){
-  const {data:relations,error:followError}=await db.from("follows").select("following_id").eq("follower_id",session.user.id).eq("status","accepted");
-  if(followError){console.error("[COMMUNITY following feed]",followError);status.textContent="FEEDを読み込めませんでした。";list.innerHTML="";return;}
-  const followedIds=[...new Set((relations||[]).map(row=>row.following_id))];
-  feedPosts=followedIds.length?feedPosts.filter(post=>followedIds.includes(post.user_id)):[];
- }
+ const feedPosts=visiblePosts;
  const renderPosts=activeCommunityPostId?feedPosts.filter(p=>p.id===activeCommunityPostId):feedPosts;
  const ids=[...new Set(feedPosts.map(p=>p.user_id))],postIds=feedPosts.map(p=>p.id);
  let profiles=[],likes=[],comments=[];
