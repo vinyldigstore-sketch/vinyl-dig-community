@@ -800,7 +800,9 @@ async function loadIncomingFollowRequests(){
  list.innerHTML=requests.map(row=>{const p=byId.get(row.follower_id);if(!p)return "";const name=escapeProfileText(p.username);const place=[p.city,p.country].filter(Boolean).map(escapeProfileText).join(", ");return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)"><span style="min-width:0"><strong>'+name+'</strong><small style="display:block;color:var(--muted)">'+place+'</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="filter follow-decision" data-action="approve" data-user-id="'+escapeProfileText(p.id)+'">APPROVE</button><button class="filter follow-decision" data-action="reject" data-user-id="'+escapeProfileText(p.id)+'">DECLINE</button></span></div>';}).join("");
  panel.style.display="block";
 }
+let publicCollectorLoadSequence=0;
 async function loadPublicCollectorProfiles(){
+ const loadSequence=++publicCollectorLoadSequence;
  const section=el("communityProfiles"),list=el("publicProfileList"),detail=el("publicProfileDetail"),status=el("communityStatus");
  if(!session){section.style.display="none";list.innerHTML="";detail.innerHTML="";detail.style.display="none";return;}
  section.style.display="block";
@@ -845,6 +847,7 @@ async function loadPublicCollectorProfiles(){
  if(error){console.error("[COMMUNITY profiles]",error);if(!target)status.textContent="コレクター一覧を読み込めませんでした。";return;}
  let followStatus={};
  if(session){const {data:relations}=await db.from("follows").select("following_id,status").eq("follower_id",session.user.id);(relations||[]).forEach(row=>followStatus[row.following_id]=row.status);}
+ if(loadSequence!==publicCollectorLoadSequence)return;
  list.innerHTML=(data||[]).filter(profile=>profile.id!==session.user.id).map(profile=>renderPublicProfileCard(profile,followStatus,session?.user?.id||null)).join("");
  list.style.display=target?"none":"grid";
  detail.style.display=target&&selectedCollectorIsPublic?"block":"none";
@@ -900,6 +903,20 @@ function openCommunityPostFromGrid(event){
 }
 el("myCommunityPostGrid").addEventListener("click",openCommunityPostFromGrid);
 el("publicProfileDetail").addEventListener("click",openCommunityPostFromGrid);
+/* Open a collector in-place to avoid a full-page reload and competing auth/profile loaders. */
+el("publicProfileList").addEventListener("click",async event=>{
+ const link=event.target.closest(".collector-link");
+ if(!link)return;
+ event.preventDefault();
+ const url=new URL(link.href,location.href);
+ const username=url.searchParams.get("collector");
+ if(!username)return;
+ url.searchParams.set("collector",username);
+ history.pushState({}, "", url.pathname+url.search+url.hash);
+ await loadPublicCollectorProfiles();
+ window.scrollTo({top:0,behavior:"smooth"});
+});
+window.addEventListener("popstate",()=>{if(document.querySelector("main.community-only")?.classList.contains("collectors-only-mode"))loadPublicCollectorProfiles();});
 
 async function loadOwnCommunityPostGrid(){
  const section=el("myCommunityPostGridSection"),grid=el("myCommunityPostGrid"),status=el("myCommunityPostGridStatus");
@@ -1337,12 +1354,8 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
    if(composer){composer.open=true;composer.style.display='block';}
   }else if(destination==='collectors'){
    shell.classList.add('collectors-only-mode');
-   const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete("collector");
-   window.history.replaceState({}, "", cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+   /* Preserve a selected collector URL; the directory is shown only when no account is selected. */
    if(collectors)collectors.style.display='block';
-   const collectorList=get('publicProfileList'),collectorDetail=get('publicProfileDetail');
-   if(collectorList)collectorList.style.display='grid';
-   if(collectorDetail){collectorDetail.innerHTML="";collectorDetail.style.display="none";}
    if(typeof loadPublicCollectorProfiles==='function')loadPublicCollectorProfiles();
   }else if(destination==='dm'){
    shell.classList.add('dm-only-mode');
