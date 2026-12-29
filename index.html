@@ -87,6 +87,10 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 .profile-post-tile .profile-post-text{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;padding:9px;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
 .profile-post-tile .profile-post-kind{position:absolute;right:5px;bottom:5px;padding:3px 5px;background:rgba(0,0,0,.68);font-size:8px;letter-spacing:.08em}
 .profile-post-grid-status{font-size:11px;color:var(--muted);margin:10px 0 0}
+.community-post-detail-back{display:block;width:100%;text-align:left;margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);background:transparent;color:var(--gold);font-size:10px;letter-spacing:.14em}
+#communityFeed.community-post-detail-mode>#communityNotifications,#communityFeed.community-post-detail-mode>#directMessages,#communityFeed.community-post-detail-mode>.community-composer{display:none!important}
+#communityFeed.community-post-detail-mode #communityPostList article{padding:16px!important}
+#communityFeed.community-post-detail-mode #communityPostList article>img{width:100%;max-height:none!important;object-fit:contain!important}
 .public-profile-posts{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 @media(max-width:760px){.profile-post-grid{gap:2px}.profile-post-tile .profile-post-text{font-size:9px;padding:7px}}
 
@@ -172,7 +176,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 </section>
 <section id="communityFeed" style="display:none;margin:22px 0 30px;padding:18px;border:1px solid var(--line);background:var(--panel)">
  <div class="detail-label">VINYL DIG COMMUNITY</div>
- <h2 style="font:24px Georgia,serif;margin:7px 0">COMMUNITY POSTS</h2>
+ <h2 id="communityFeedTitle" style="font:24px Georgia,serif;margin:7px 0">COMMUNITY POSTS</h2>
  <div id="communityNotifications" style="margin:12px 0 16px;padding:12px;border:1px solid var(--line)">
   <button type="button" id="notificationToggle" class="filter" style="width:100%;text-align:left">NOTIFICATIONS <span id="notificationUnread" style="color:var(--gold)">0</span></button>
   <div id="notificationList" style="display:none;margin-top:10px"></div>
@@ -644,13 +648,15 @@ async function buildCommunityPostGrid(posts,ownerView=false){
  }
  return items.join("");
 }
+let activeCommunityPostId=null,communityPostReturnState=null;
 function openCommunityPostFromGrid(event){
  const tile=event.target.closest(".profile-post-tile");if(!tile)return;
  const postId=tile.dataset.postId;if(!postId)return;
- loadCommunityPosts(postId).then(()=>{
-  const article=Array.from(el("communityPostList").querySelectorAll("article[data-post-id]")).find(node=>node.dataset.postId===postId);
-  if(article){article.scrollIntoView({behavior:"smooth",block:"start"});article.style.outline="1px solid var(--gold)";setTimeout(()=>article.style.outline="",1800);}
- });
+ if(!communityPostReturnState)communityPostReturnState={profilePanel:el("profilePanel").style.display,communityProfiles:el("communityProfiles").style.display,communityFeed:el("communityFeed").style.display};
+ activeCommunityPostId=postId;
+ el("profilePanel").style.display="none";el("communityProfiles").style.display="none";
+ el("communityFeed").classList.add("community-post-detail-mode");el("communityFeedTitle").textContent="POST";
+ loadCommunityPosts(postId).then(()=>el("communityFeed").scrollIntoView({behavior:"smooth",block:"start"}));
 }
 el("myCommunityPostGrid").addEventListener("click",openCommunityPostFromGrid);
 el("publicProfileDetail").addEventListener("click",openCommunityPostFromGrid);
@@ -777,12 +783,14 @@ async function loadCommunityPosts(focusPostId=null){
  const {data:posts,error}=await db.from("community_posts").select("id,user_id,body,image_url,visibility,created_at").order("created_at",{ascending:false}).limit(30);
  if(error){console.error("[COMMUNITY posts]",error);status.textContent="投稿を読み込めませんでした。";return;}
  let visiblePosts=posts||[];
- if(focusPostId&&!visiblePosts.some(p=>p.id===focusPostId)){
-  const focused=await db.from("community_posts").select("id,user_id,body,image_url,visibility,created_at").eq("id",focusPostId).maybeSingle();
+ const requestedFocusPostId=activeCommunityPostId||focusPostId;
+ if(requestedFocusPostId&&!visiblePosts.some(p=>p.id===requestedFocusPostId)){
+  const focused=await db.from("community_posts").select("id,user_id,body,image_url,visibility,created_at").eq("id",requestedFocusPostId).maybeSingle();
   if(focused.error)console.error("[COMMUNITY focused post]",focused.error);
   if(focused.data)visiblePosts=[focused.data,...visiblePosts];
  }
  const feedPosts=visiblePosts;
+ const renderPosts=activeCommunityPostId?feedPosts.filter(p=>p.id===activeCommunityPostId):feedPosts;
  const ids=[...new Set(feedPosts.map(p=>p.user_id))],postIds=feedPosts.map(p=>p.id);
  let profiles=[],likes=[],comments=[];
  if(ids.length){const result=await db.from("profiles").select("id,username,avatar_url").in("id",ids);if(result.error)console.error("[COMMUNITY post profiles]",result.error);profiles=result.data||[];}
@@ -807,8 +815,8 @@ async function loadCommunityPosts(focusPostId=null){
  const likeCounts=new Map(),liked=new Set(),commentsByPost=new Map();
  likes.forEach(x=>{likeCounts.set(x.post_id,(likeCounts.get(x.post_id)||0)+1);if(x.user_id===session.user.id)liked.add(x.post_id);});
  comments.forEach(x=>{if(!commentsByPost.has(x.post_id))commentsByPost.set(x.post_id,[]);commentsByPost.get(x.post_id).push(x);});
- status.textContent=feedPosts.length?(feedPosts.length+" POSTS · LATEST FIRST"):"まだ投稿はありません。最初のDIGをシェアしましょう。";
- list.innerHTML=feedPosts.map(p=>{
+ status.textContent=activeCommunityPostId?(renderPosts.length?"1 POST · DETAIL":"投稿を表示できません。"):feedPosts.length?(feedPosts.length+" POSTS · LATEST FIRST"):"まだ投稿はありません。最初のDIGをシェアしましょう。";
+ list.innerHTML=(activeCommunityPostId?'<button type="button" class="community-post-detail-back">← BACK</button>':"")+renderPosts.map(p=>{
   const profile=byId.get(p.user_id),name=escapeProfileText(profile?.username||"VINYL DIG COLLECTOR"),avatar=safePostUrl(profile?.avatar_url||""),image=imageUrls.get(p.id)||"";
   const date=new Date(p.created_at).toLocaleString("ja-JP",{year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
   const visibility=p.visibility==="public"?"PUBLIC":p.visibility==="followers"?"FOLLOWERS":"PRIVATE",mine=p.user_id===session.user.id;
@@ -884,6 +892,13 @@ el("communityPostList").addEventListener("submit",async event=>{
  }
 });
 el("communityPostList").addEventListener("click",async event=>{
+ const back=event.target.closest(".community-post-detail-back");
+ if(back){
+  activeCommunityPostId=null;el("communityFeed").classList.remove("community-post-detail-mode");el("communityFeedTitle").textContent="COMMUNITY POSTS";
+  await loadCommunityPosts();
+  if(communityPostReturnState){el("profilePanel").style.display=communityPostReturnState.profilePanel;el("communityProfiles").style.display=communityPostReturnState.communityProfiles;el("communityFeed").style.display=communityPostReturnState.communityFeed;communityPostReturnState=null;}
+  const returnTarget=el("profilePanel").style.display!=="none"?"profilePanel":"communityProfiles";el(returnTarget).scrollIntoView({behavior:"smooth",block:"start"});return;
+ }
  const replySend=event.target.closest('.post-reply-form button[type="submit"]');
  if(replySend){
   event.preventDefault();event.stopPropagation();
