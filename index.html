@@ -252,6 +252,12 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 #publicProfileDetail #publicCollectionSection .collection-grid-cover img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
 #publicProfileDetail .public-profile-posts{display:none!important}
 
+
+/* Collector detail: show only the selected user's public record collection. */
+#publicProfileDetail{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#publicProfileDetail #publicCollectionSection{display:block!important;margin:0!important;padding:0!important;border:0!important}
+#publicProfileDetail #publicCollectionSection .detail-label{margin:0 0 8px!important}
+
 </style>
 </head>
 <body>
@@ -788,7 +794,7 @@ async function loadPublicCollectorProfiles(){
    const label=existingFollow?.status==="accepted"?"FOLLOWING":existingFollow?.status==="pending"?"REQUESTED":"FOLLOW";
    detailFollow='<button type="button" class="filter community-follow" data-user-id="'+escapeProfileText(data.id)+'" style="margin:10px 0">'+label+'</button>';
   }
-  detail.innerHTML=avatar+'<h3 style="font:25px Georgia,serif;margin:4px 0 8px">'+escapeProfileText(data.username)+'</h3>'+detailFollow+'<p style="color:var(--muted);font-size:12px">'+[data.city,data.country].filter(Boolean).map(escapeProfileText).join(", ")+'</p><p style="line-height:1.7">'+escapeProfileText(data.bio||"")+'</p><p><small style="color:var(--gold)">FAVORITE GENRES</small><br>'+genres+'</p><p><small style="color:var(--gold)">FAVORITE ARTISTS</small><br>'+artists+'</p><a class="filter" href="'+escapeProfileText(location.pathname)+'">ALL COLLECTORS</a>';
+  detail.innerHTML="";
   let collectionHtml='<section style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line)"><div class="detail-label">PUBLIC RECORD COLLECTION</div><p style="color:var(--muted);font-size:12px">このコレクターはコレクションを公開していません。</p></section>';
   const {data:visibility}=await db.from("collection_visibility").select("is_public").eq("user_id",data.id).maybeSingle();
   if(visibility?.is_public){
@@ -806,10 +812,7 @@ async function loadPublicCollectorProfiles(){
     collectionHtml='<section style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><div class="detail-label" style="margin-bottom:5px">MY RECORD COLLECTION</div><p style="color:var(--muted);font-size:11px;margin:0 0 10px">'+publicRows.length+' RECORDS</p><div class="collector-record-grid">'+(tiles||'<p style="grid-column:1/-1;color:var(--muted);font-size:12px">公開されているレコードはまだありません。</p>')+'</div></section>';
    }
   }
-  detail.querySelector("#publicCollectionSection")?.remove();
-  collectionHtml=collectionHtml.replace("<section ", '<section id="publicCollectionSection" ');
-  
-  detail.insertAdjacentHTML("beforeend",collectionHtml);
+  detail.innerHTML=collectionHtml.replace("<section ", '<section id="publicCollectionSection" ');
   detail.style.display="block";status.textContent="公開コレクタープロフィール";
   }
  }
