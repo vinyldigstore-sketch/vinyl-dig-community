@@ -786,11 +786,13 @@ async function loadPublicCollectorProfiles(){
  if(!session){section.style.display="none";list.innerHTML="";detail.innerHTML="";detail.style.display="none";return;}
  section.style.display="block";
  const target=new URLSearchParams(location.search).get("collector");
+ let selectedCollectorIsPublic=false;
  if(target){
   const {data,error}=await db.from("profiles").select("id,username,is_public,avatar_url,bio,country,city,favorite_genres,favorite_artists").eq("username",target).maybeSingle();
   if(error){status.textContent="プロフィールを読み込めませんでした。";return;}
   if(!data||!data.is_public){detail.style.display="none";status.textContent="このコレクタープロフィールは公開されていません。";}
   else {
+  selectedCollectorIsPublic=true;
   const avatar=data.avatar_url?'<img src="'+escapeProfileText(data.avatar_url)+'" alt="Collector avatar" style="width:104px;height:104px;object-fit:cover;border-radius:50%;border:1px solid var(--gold);margin-bottom:12px">':"";
   const genres=(data.favorite_genres||[]).map(escapeProfileText).join(" · ");
   const artists=(data.favorite_artists||[]).map(escapeProfileText).join(" · ");
@@ -819,7 +821,7 @@ async function loadPublicCollectorProfiles(){
    }
   }
   detail.insertAdjacentHTML("beforeend",collectionHtml.replace("<section ", '<section id="publicCollectionSection" '));
-  detail.style.display="block";status.textContent="公開コレクタープロフィール";
+  detail.style.display="block";status.textContent="";
   }
  }
  const {data,error}=await db.from("profiles").select("id,username,avatar_url,country,city").eq("is_public",true).order("username").limit(60);
@@ -828,7 +830,7 @@ async function loadPublicCollectorProfiles(){
  if(session){const {data:relations}=await db.from("follows").select("following_id,status").eq("follower_id",session.user.id);(relations||[]).forEach(row=>followStatus[row.following_id]=row.status);}
  list.innerHTML=(data||[]).filter(profile=>profile.id!==session.user.id).map(profile=>renderPublicProfileCard(profile,followStatus,session?.user?.id||null)).join("");
  list.style.display=target?"none":"grid";
- detail.style.display=target&&data?.is_public?"block":"none";
+ detail.style.display=target&&selectedCollectorIsPublic?"block":"none";
  await loadIncomingFollowRequests();
  if(!target)status.textContent=(data||[]).length?"公開中のコレクター":"まだ公開プロフィールはありません。プロフィールを登録するとここに表示されます。";
 }
