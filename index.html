@@ -228,7 +228,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 <div class="controls" style="margin-top:18px"><button class="filter active" id="catalogTab">DISCOVER CATALOG</button><button class="filter" id="collectionTab">MY COLLECTION</button></div><nav class="filters" id="filters" aria-label="Genre filters"></nav>
 <section class="grid" id="grid" aria-live="polite"></section>
 <footer class="note">VINYL DIG · MY RECORD COLLECTION<br>公開カタログは誰でも閲覧できます。コレクションはログイン中の本人だけが閲覧できます。アルバム画像の権利は各権利者に帰属します。</footer>
-<nav class="community-bottom-nav" aria-label="Community navigation"><a href="#communityFeed" data-community-nav="home"><span>⌂</span>HOME</a><a href="#communityProfiles"><span>◎</span>COLLECTORS</a><a href="#communityComposerDetails" data-community-nav="post"><span>＋</span>POST</a><a href="#communityFeed"><span>▤</span>FEED</a><a href="#profilePanel"><span>◉</span>PROFILE</a></nav>
+<nav class="community-bottom-nav" aria-label="Community navigation"><a href="#communityFeed" data-community-nav="home"><span>⌂</span>HOME</a><a href="#communityProfiles"><span>◎</span>COLLECTORS</a><a href="#communityComposerDetails" data-community-nav="post"><span>＋</span>POST</a><a href="#communityFeed"><span>▤</span>FEED</a><a href="#profilePanel" data-community-nav="profile"><span>◉</span>PROFILE</a></nav>
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="dialog"><button class="close" id="close" aria-label="Close">×</button><div id="detailCover"></div><div><div class="detail-label" id="detailGenre"></div><h2 id="detailTitle"></h2><div id="detailArtist" class="artist"></div><p id="detailDesc"></p><div class="meta"><span id="detailRarity" class="rarity"></span><span id="detailYear" class="genre"></span></div><a class="link" id="detailLink" href="#" target="_blank" rel="noopener">READ RELATED ARTICLE ↗</a></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1075,6 +1075,30 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
   if(collectors)collectors.style.display='none';
   if(feed)feed.style.display='block';
   if(composer){composer.style.display='block';composer.open=true;composer.scrollIntoView({behavior:'smooth',block:'start'});}
+ });
+})();
+</script>
+
+
+<script>
+(function(){
+ const profileNav=document.querySelector('[data-community-nav="profile"]');
+ const shell=document.querySelector('main.community-only');
+ if(!profileNav||!shell)return;
+ profileNav.addEventListener('click',function(event){
+  event.preventDefault();
+  shell.classList.remove('home-feed-mode');
+  const profile=document.getElementById('profilePanel');
+  const collectors=document.getElementById('communityProfiles');
+  const feed=document.getElementById('communityFeed');
+  const composer=document.getElementById('communityComposerDetails');
+  if(feed){feed.style.display='none';feed.classList.remove('community-post-detail-mode');}
+  if(collectors)collectors.style.display='none';
+  if(composer){composer.style.display='none';composer.open=false;}
+  if(profile){profile.style.display='block';}
+  if(typeof activeCommunityPostId!=='undefined')activeCommunityPostId=null;
+  if(typeof loadOwnCommunityPostGrid==='function')loadOwnCommunityPostGrid();
+  window.scrollTo({top:0,behavior:'smooth'});
  });
 })();
 </script>
