@@ -283,6 +283,53 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 #publicProfileDetail .collector-account-actions{display:flex!important;gap:8px!important;flex-wrap:wrap!important}
 #publicProfileDetail .collector-account-actions .filter{margin:0!important}
 
+
+/* FINAL COLLECTORS VIEW: selected account = identity + MY RECORD COLLECTION only. */
+main.community-only.collectors-only-mode > :not(#communityProfiles):not(.community-bottom-nav){
+ display:none!important;
+}
+main.community-only.collectors-only-mode #communityProfiles{
+ display:block!important;
+ margin:0!important;
+ padding:18px 0 100px!important;
+ border:0!important;
+ background:transparent!important;
+}
+main.community-only.collectors-only-mode #communityProfiles.collector-detail-open > :not(#publicProfileDetail){
+ display:none!important;
+}
+main.community-only.collectors-only-mode #communityProfiles.collector-detail-open #publicProfileList,
+main.community-only.collectors-only-mode #communityProfiles.collector-detail-open #followRequests,
+main.community-only.collectors-only-mode #communityProfiles.collector-detail-open > .detail-label,
+main.community-only.collectors-only-mode #communityProfiles.collector-detail-open > h2,
+main.community-only.collectors-only-mode #communityProfiles.collector-detail-open > #communityStatus{
+ display:none!important;
+}
+main.community-only.collectors-only-mode #communityProfiles.collector-detail-open #publicProfileDetail{
+ display:block!important;
+ margin:0!important;
+ padding:0!important;
+ border:0!important;
+ background:transparent!important;
+}
+main.community-only.collectors-only-mode #publicProfileDetail .collector-gallery-header{
+ display:block!important;
+ margin:0 0 16px!important;
+ padding:0 0 14px!important;
+ border-bottom:1px solid var(--line)!important;
+}
+main.community-only.collectors-only-mode #publicProfileDetail #publicCollectionSection{
+ display:block!important;
+ margin:0!important;
+ padding:0!important;
+ border:0!important;
+}
+main.community-only.collectors-only-mode #publicProfileDetail .collector-record-grid{
+ display:grid!important;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:3px!important;
+}
+
 </style>
 </head>
 <body>
