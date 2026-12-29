@@ -640,10 +640,20 @@ async function buildCommunityPostGrid(posts,ownerView=false){
   }
   const media=image?'<img src="'+escapeProfileText(image)+'" alt="Community post" loading="lazy">':'<span class="profile-post-text">'+escapeProfileText(post.body||"")+'</span>';
   const kind=post.image_url?"PHOTO":"POST";
-  items.push('<div class="profile-post-tile" aria-label="'+escapeProfileText(kind)+'">'+media+'<span class="profile-post-kind">'+kind+'</span></div>');
+  items.push('<button type="button" class="profile-post-tile" data-post-id="'+escapeProfileText(post.id)+'" aria-label="投稿を開く">'+media+'<span class="profile-post-kind">'+kind+'</span></button>');
  }
  return items.join("");
 }
+function openCommunityPostFromGrid(event){
+ const tile=event.target.closest(".profile-post-tile");if(!tile)return;
+ const postId=tile.dataset.postId;if(!postId)return;
+ loadCommunityPosts(postId).then(()=>{
+  const article=Array.from(el("communityPostList").querySelectorAll("article[data-post-id]")).find(node=>node.dataset.postId===postId);
+  if(article){article.scrollIntoView({behavior:"smooth",block:"start"});article.style.outline="1px solid var(--gold)";setTimeout(()=>article.style.outline="",1800);}
+ });
+}
+el("myCommunityPostGrid").addEventListener("click",openCommunityPostFromGrid);
+el("publicProfileDetail").addEventListener("click",openCommunityPostFromGrid);
 async function loadOwnCommunityPostGrid(){
  const section=el("myCommunityPostGridSection"),grid=el("myCommunityPostGrid"),status=el("myCommunityPostGridStatus");
  if(!session){section.style.display="none";grid.innerHTML="";status.textContent="";return;}
