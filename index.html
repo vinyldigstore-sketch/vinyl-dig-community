@@ -867,6 +867,7 @@ async function loadOwnCommunityPostGrid(){
 
 
 let activeDmPartner=null,activeDmPartnerName="";
+function shellIsDmOpen(){return !!document.querySelector("main.community-only.dm-only-mode");}
 
 let dmRealtimeChannel=null;
 async function startDmRealtime(){
@@ -878,7 +879,7 @@ async function startDmRealtime(){
    const message=payload.new;if(!message||message.sender_id===userId)return;
    const notice=el("dmLiveNotice");if(notice){notice.textContent="NEW MESSAGE RECEIVED";notice.style.display="block";}
    await loadDirectMessages();
-   if(activeDmPartner===message.sender_id&&el("dmPanel").style.display!=="none"){
+   if(activeDmPartner===message.sender_id&&shellIsDmOpen()){
     await openDirectMessage(message.sender_id,activeDmPartnerName);
    }
   })
@@ -917,10 +918,10 @@ async function openDirectMessage(partnerId,partnerName){
  box.innerHTML=(data||[]).length?(data||[]).map(m=>'<div class="dm-bubble '+(m.sender_id===session.user.id?'mine':'theirs')+'"><div>'+escapeProfileText(m.body)+'</div><time>'+new Date(m.created_at).toLocaleString("ja-JP",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})+'</time></div>').join(""):'<p style="font-size:12px;color:var(--muted)">このコレクターとの最初のメッセージを送ってみましょう。</p>';
  box.scrollTop=box.scrollHeight;await loadDirectMessages();
 }
-el("dmToggle").addEventListener("click",async()=>{const panel=el("dmPanel");panel.style.display=panel.style.display==="none"?"block":"none";if(panel.style.display==="block")await loadDirectMessages();});
+
 el("dmBack").addEventListener("click",()=>{activeDmPartner=null;el("dmThread").style.display="none";el("dmConversationList").style.display="grid";el("dmPeopleStrip").style.display="flex";el("dmSearch").parentElement.style.display="flex";el("dmTabs").style.display="flex";loadDirectMessages();});
-el("publicProfileList").addEventListener("click",event=>{const button=event.target.closest(".dm-start");if(button){el("dmPanel").style.display="block";openDirectMessage(button.dataset.userId,button.dataset.username);}});
-el("dmConversationList").addEventListener("click",event=>{const button=event.target.closest(".dm-conversation");if(button)openDirectMessage(button.dataset.userId,button.dataset.username);});
+el("publicProfileList").addEventListener("click",event=>{const button=event.target.closest(".dm-start");if(button){el("dmNewMessagePanel").style.display="none";openDirectMessage(button.dataset.userId,button.dataset.username);}});
+
 el("dmSendForm").addEventListener("submit",async event=>{
  event.preventDefault();if(!session||!activeDmPartner)return;
  const body=el("dmBody").value.trim();if(!body)return;
@@ -1291,8 +1292,7 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
   }else if(destination==='dm'){
    shell.classList.add('dm-only-mode');
    if(dmSection)dmSection.style.display='block';
-   const panel=get('dmPanel');
-   if(panel)panel.style.display='block';
+
    if(typeof loadDirectMessages==='function')loadDirectMessages();
   }
   window.scrollTo({top:0,behavior:'smooth'});
