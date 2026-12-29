@@ -738,23 +738,41 @@ async function buildCommunityPostGrid(posts,ownerView=false){
   }
   const media=image?'<img src="'+escapeProfileText(image)+'" alt="Community post" loading="lazy">':'<span class="profile-post-text">'+escapeProfileText(post.body||"")+'</span>';
   const kind=post.image_url?"PHOTO":"POST";
-  items.push('<button type="button" class="profile-post-tile" data-post-id="'+escapeProfileText(post.id)+'" aria-label="投稿を開く">'+media+'<span class="profile-post-kind">'+kind+'</span></button>');
+  items.push('<button type="button" class="profile-post-tile" data-post-id="'+escapeProfileText(post.id)+'" onclick="window.openCommunityPostById && window.openCommunityPostById(this.dataset.postId)" aria-label="投稿を開く">'+media+'<span class="profile-post-kind">'+kind+'</span></button>');
  }
  return items.join("");
 }
 let activeCommunityPostId=null,communityPostReturnState=null;
+async function openCommunityPostById(postId){
+ if(!postId)return;
+ const shell=document.querySelector("main.community-only");
+ if(!shell){console.error("[COMMUNITY post detail] main container not found");return;}
+ if(!communityPostReturnState)communityPostReturnState={
+  profilePanel:el("profilePanel").style.display,
+  communityProfiles:el("communityProfiles").style.display,
+  communityFeed:el("communityFeed").style.display,
+  profileOnlyMode:shell.classList.contains("profile-only-mode"),
+  homeFeedMode:shell.classList.contains("home-feed-mode")
+ };
+ shell.classList.remove("profile-only-mode","home-feed-mode");
+ activeCommunityPostId=postId;
+ el("profilePanel").style.display="none";
+ el("communityProfiles").style.display="none";
+ el("communityFeed").style.display="block";
+ el("communityFeed").classList.add("community-post-detail-mode");
+ el("communityFeedTitle").textContent="POST";
+ el("communityPostStatus").textContent="投稿を読み込み中…";
+ await loadCommunityPosts(postId);
+ el("communityFeed").scrollIntoView({behavior:"smooth",block:"start"});
+}
+window.openCommunityPostById=openCommunityPostById;
 function openCommunityPostFromGrid(event){
  const tile=event.target.closest(".profile-post-tile");if(!tile)return;
- const postId=tile.dataset.postId;if(!postId)return;
- if(!communityPostReturnState)communityPostReturnState={profilePanel:el("profilePanel").style.display,communityProfiles:el("communityProfiles").style.display,communityFeed:el("communityFeed").style.display,profileOnlyMode:document.querySelector("main.community-only").classList.contains("profile-only-mode"),homeFeedMode:document.querySelector("main.community-only").classList.contains("home-feed-mode")};
- document.querySelector("main.community-only").classList.remove("profile-only-mode","home-feed-mode");
- activeCommunityPostId=postId;
- el("profilePanel").style.display="none";el("communityProfiles").style.display="none";
- el("communityFeed").classList.add("community-post-detail-mode");el("communityFeedTitle").textContent="POST";
- loadCommunityPosts(postId).then(()=>el("communityFeed").scrollIntoView({behavior:"smooth",block:"start"}));
+ openCommunityPostById(tile.dataset.postId);
 }
 el("myCommunityPostGrid").addEventListener("click",openCommunityPostFromGrid);
 el("publicProfileDetail").addEventListener("click",openCommunityPostFromGrid);
+
 async function loadOwnCommunityPostGrid(){
  const section=el("myCommunityPostGridSection"),grid=el("myCommunityPostGrid"),status=el("myCommunityPostGridStatus");
  if(!session){section.style.display="none";grid.innerHTML="";status.textContent="";return;}
