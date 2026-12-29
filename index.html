@@ -149,6 +149,14 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
  .community-only.profile-only-mode > :not(#profilePanel):not(.community-bottom-nav){display:none!important}
  .community-only.profile-only-mode #profilePanel{display:block!important;margin:0!important}
 }
+
+/* FEED tab is a posts-only timeline. Keep account/profile/directory sections exclusive to their own tabs. */
+.community-only.following-feed-mode > :not(#communityFeed):not(.community-bottom-nav){display:none!important}
+.community-only.following-feed-mode #communityFeed{display:block!important;margin:0!important;padding:18px 0 100px!important;border:0!important;background:transparent!important}
+.community-only.following-feed-mode #communityFeed > :not(#communityFeedTitle):not(#communityPostStatus):not(#communityPostList){display:none!important}
+.community-only.following-feed-mode #communityFeedTitle{display:block!important}
+.community-only.following-feed-mode #communityPostStatus{display:block!important}
+.community-only.following-feed-mode #communityPostList{display:grid!important;gap:14px!important}
 </style>
 </head>
 <body>
