@@ -1196,7 +1196,7 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
  if(!home||!shell)return;
  home.addEventListener('click',function(event){
   event.preventDefault();
-  shell.classList.remove('following-feed-mode');
+  shell.classList.remove('following-feed-mode','profile-only-mode','post-only-mode','dm-only-mode');
   shell.classList.add('home-feed-mode');
   const profile=document.getElementById('profilePanel');
   const collectors=document.getElementById('communityProfiles');
@@ -1219,7 +1219,7 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
  if(!postNav||!shell)return;
  postNav.addEventListener('click',function(event){
   event.preventDefault();
-  shell.classList.remove('home-feed-mode','following-feed-mode');
+  shell.classList.remove('home-feed-mode','following-feed-mode','profile-only-mode','post-only-mode','dm-only-mode');
   const profile=document.getElementById('profilePanel');
   const collectors=document.getElementById('communityProfiles');
   const feed=document.getElementById('communityFeed');
@@ -1240,7 +1240,7 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
  if(!profileNav||!shell)return;
  profileNav.addEventListener('click',function(event){
   event.preventDefault();
-  shell.classList.remove('home-feed-mode');
+  shell.classList.remove('home-feed-mode','following-feed-mode','post-only-mode','dm-only-mode');
   const profile=document.getElementById('profilePanel');
   const collectors=document.getElementById('communityProfiles');
   const feed=document.getElementById('communityFeed');
@@ -1291,7 +1291,7 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
  if(!nav||!shell)return;
  nav.addEventListener('click',function(event){
   event.preventDefault();
-  shell.classList.remove('home-feed-mode','profile-only-mode');
+  shell.classList.remove('home-feed-mode','profile-only-mode','following-feed-mode','post-only-mode','dm-only-mode');
   shell.classList.add('following-feed-mode');
   const profile=document.getElementById('profilePanel');
   const collectors=document.getElementById('communityProfiles');
