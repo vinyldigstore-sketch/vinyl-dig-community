@@ -82,6 +82,25 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 .my-community-profile-main{min-width:0;flex:1}.my-community-profile-main>strong{font-size:17px;letter-spacing:.04em}
 .my-community-profile-stats{display:flex;gap:22px;margin-top:9px;font-size:11px;color:var(--muted)}.my-community-profile-stats b{color:var(--ink);font-size:14px}
 .my-community-profile-main p{font-size:11px;line-height:1.5;color:var(--muted);margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.my-community-profile-stats{align-items:center;flex-wrap:wrap}
+.profile-stat-link{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding:0;border:0;background:transparent;color:var(--muted);cursor:pointer;text-align:left;font:inherit}
+.profile-stat-link b{color:var(--ink);font-size:14px}
+.profile-stat-link small{font-size:9px;letter-spacing:.12em;color:var(--muted)}
+.profile-stat-link:active small,.profile-stat-link:focus-visible small{color:var(--gold)}
+.my-follow-list{margin:16px 0;padding:15px;border:1px solid var(--line);background:var(--bg)}
+.my-follow-list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.my-follow-list-head h3{font:21px Georgia,serif;margin:5px 0 0}
+.my-follow-list-items{display:grid;gap:8px}
+.my-follow-card{border:1px solid var(--line);background:var(--panel);padding:12px}
+.my-follow-card-button{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;color:var(--ink);text-align:left;padding:0;cursor:pointer}
+.my-follow-card-button img,.my-follow-avatar-placeholder{width:48px;height:48px;flex:0 0 48px;object-fit:cover;border-radius:50%;border:1px solid var(--gold)}
+.my-follow-avatar-placeholder{display:grid;place-items:center;color:var(--gold);font:20px Georgia,serif}
+.my-follow-card-name{display:block;font-weight:700;font-size:13px}
+.my-follow-card-place{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.my-follow-card-detail{display:none;margin:12px 0 0 59px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;line-height:1.7;color:var(--muted);overflow-wrap:anywhere}
+.my-follow-card.expanded .my-follow-card-detail{display:block}
+.my-follow-card-detail strong{color:var(--gold);font-size:9px;letter-spacing:.12em}
+.my-follow-private{padding:12px;border:1px dashed var(--line);color:var(--muted);font-size:11px}
 @media(max-width:760px){.my-community-profile-header{gap:15px;padding:12px 0 15px}.my-community-profile-avatar{width:76px;height:76px;flex-basis:76px}}
 .profile-posts-section{margin:18px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
 .profile-post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:12px}
@@ -140,7 +159,8 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
   <div class="detail-label">VINYL DIG COLLECTOR PROFILE</div>
   <h2 style="font:26px Georgia,serif;margin:8px 0 6px">MY PROFILE</h2>
   <p id="profileStatus" style="color:var(--muted);font-size:12px;line-height:1.7;margin:0 0 12px">コレクター情報を登録できます。</p>
-  <div id="myCommunityProfileHeader" class="my-community-profile-header" style="display:none"><div id="myCommunityProfileAvatar" class="my-community-profile-avatar"></div><div class="my-community-profile-main"><strong id="myCommunityProfileName">COLLECTOR</strong><div class="my-community-profile-stats"><span><b id="myCommunityPostCount">0</b> POSTS</span></div><p id="myCommunityProfileBio"></p></div></div>
+  <div id="myCommunityProfileHeader" class="my-community-profile-header" style="display:none"><div id="myCommunityProfileAvatar" class="my-community-profile-avatar"></div><div class="my-community-profile-main"><strong id="myCommunityProfileName">COLLECTOR</strong><div class="my-community-profile-stats"><span><b id="myCommunityPostCount">0</b> POSTS</span><button type="button" class="profile-stat-link" id="followingCountButton" data-follow-list="following"><b id="myFollowingCount">0</b><small>FOLLOWING</small></button><button type="button" class="profile-stat-link" id="followersCountButton" data-follow-list="followers"><b id="myFollowersCount">0</b><small>FOLLOWERS</small></button></div><p id="myCommunityProfileBio"></p></div></div>
+  <section id="myFollowList" class="my-follow-list" style="display:none"><div class="my-follow-list-head"><div><div class="detail-label" id="myFollowListEyebrow">VINYL DIG COMMUNITY</div><h3 id="myFollowListTitle">FOLLOWING</h3></div><button type="button" class="filter" id="closeMyFollowList">BACK</button></div><div id="myFollowListItems" class="my-follow-list-items"></div></section>
   <div id="profileSavedActions" style="display:none;gap:8px;flex-wrap:wrap;margin:0 0 16px"><a id="publicProfileView" class="filter" href="#" style="text-decoration:none">VIEW PUBLIC PROFILE ↗</a><button type="button" class="filter" id="editProfile">EDIT PROFILE</button></div>
   <section id="myCommunityPostGridSection" class="profile-posts-section" style="display:none"><div class="detail-label">MY POSTS</div><div id="myCommunityPostGrid" class="profile-post-grid"></div><p id="myCommunityPostGridStatus" class="profile-post-grid-status"></p></section>
   <form id="profileForm" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
@@ -486,6 +506,58 @@ async function loadFavoriteArtistOptions(){
 el("profileArtistDropdown")?.addEventListener("toggle",()=>{if(el("profileArtistDropdown").open){draftFavoriteArtists=new Set(Array.from(el("profileArtists").selectedOptions).map(o=>o.value));el("profileArtistChoices").querySelectorAll('input[type="checkbox"]').forEach(input=>input.checked=draftFavoriteArtists.has(input.value));}});
 el("profileArtistApply")?.addEventListener("click",()=>{const select=el("profileArtists");Array.from(select.options).forEach(option=>{option.selected=draftFavoriteArtists.has(option.value);});updateArtistSummary();el("profileArtistDropdown").open=false;});
 el("profileArtistSearch")?.addEventListener("input",event=>{const q=event.target.value.trim().toLowerCase();el("profileArtistChoices").querySelectorAll("label").forEach(label=>{label.style.display=label.dataset.artist.includes(q)?"flex":"none";});});
+async function loadMyFollowStats(){
+ if(!session)return;
+ const [followingResult,followersResult]=await Promise.all([
+  db.from("follows").select("following_id").eq("follower_id",session.user.id).eq("status","accepted"),
+  db.from("follows").select("follower_id").eq("following_id",session.user.id).eq("status","accepted")
+ ]);
+ if(followingResult.error||followersResult.error){
+  console.error("[MY PROFILE follow counts]",followingResult.error||followersResult.error);
+  return;
+ }
+ el("myFollowingCount").textContent=String((followingResult.data||[]).length);
+ el("myFollowersCount").textContent=String((followersResult.data||[]).length);
+}
+async function openMyFollowList(type){
+ if(!session)return;
+ const following=type==="following";
+ const title=following?"FOLLOWING":"FOLLOWERS";
+ const list=el("myFollowList"),host=el("myFollowListItems");
+ el("myFollowListTitle").textContent=title;
+ el("myFollowListEyebrow").textContent="VINYL DIG COMMUNITY · "+title;
+ host.innerHTML='<p style="color:var(--muted);font-size:11px">読み込み中…</p>';
+ list.style.display="block";
+ const {data:relations,error}=await db.from("follows").select(following?"following_id":"follower_id").eq(following?"follower_id":"following_id",session.user.id).eq("status","accepted").order("created_at",{ascending:false});
+ if(error){console.error("[MY PROFILE follow list]",error);host.textContent="一覧を読み込めませんでした。";return;}
+ const ids=(relations||[]).map(row=>following?row.following_id:row.follower_id);
+ if(!ids.length){host.innerHTML='<p style="color:var(--muted);font-size:11px">まだ'+(following?"フォローしているコレクター":"フォロワー")+'はいません。</p>';return;}
+ const {data:profiles,error:profileError}=await db.from("profiles").select("id,username,is_public,avatar_url,bio,country,city,favorite_genres,favorite_artists").in("id",ids);
+ if(profileError){console.error("[MY PROFILE follow profiles]",profileError);host.textContent="プロフィール情報を読み込めませんでした。";return;}
+ const byId=new Map((profiles||[]).map(profile=>[profile.id,profile]));
+ host.innerHTML="";
+ ids.forEach(id=>{
+  const profile=byId.get(id);
+  if(!profile){const privateCard=document.createElement("div");privateCard.className="my-follow-private";privateCard.textContent="非公開プロフィール";host.append(privateCard);return;}
+  const card=document.createElement("article");card.className="my-follow-card";
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="my-follow-card-button";toggle.setAttribute("aria-expanded","false");
+  if(profile.avatar_url){const img=document.createElement("img");img.src=profile.avatar_url;img.alt="";toggle.append(img);}
+  else{const avatar=document.createElement("span");avatar.className="my-follow-avatar-placeholder";avatar.textContent="V";toggle.append(avatar);}
+  const identity=document.createElement("span");identity.style.minWidth="0";
+  const name=document.createElement("strong");name.className="my-follow-card-name";name.textContent=profile.username||"COLLECTOR";
+  const place=document.createElement("small");place.className="my-follow-card-place";place.textContent=[profile.city,profile.country].filter(Boolean).join(", ")||"VINYL DIG COLLECTOR";
+  identity.append(name,place);toggle.append(identity);
+  const detail=document.createElement("div");detail.className="my-follow-card-detail";
+  const bio=document.createElement("p");bio.textContent=profile.bio||"自己紹介はまだありません。";bio.style.margin="0 0 9px";
+  const genres=document.createElement("p");const genreLabel=document.createElement("strong");genreLabel.textContent="FAVORITE GENRES";genres.append(genreLabel,document.createElement("br"),document.createTextNode((profile.favorite_genres||[]).join(" · ")||"未登録"));
+  const artists=document.createElement("p");const artistLabel=document.createElement("strong");artistLabel.textContent="FAVORITE ARTISTS";artists.append(artistLabel,document.createElement("br"),document.createTextNode((profile.favorite_artists||[]).join(" · ")||"未登録"));
+  const viewLink=document.createElement("a");viewLink.className="filter";viewLink.href=profileUrl(profile.username);viewLink.textContent="VIEW PROFILE ↗";viewLink.style.display="inline-block";viewLink.style.textDecoration="none";viewLink.style.marginTop="5px";
+  detail.append(bio,genres,artists,viewLink);toggle.addEventListener("click",()=>{const expanded=card.classList.toggle("expanded");toggle.setAttribute("aria-expanded",String(expanded));});
+  card.append(toggle,detail);host.append(card);
+ });
+ const privateCount=ids.length-(profiles||[]).length;
+ if(privateCount>0){const note=document.createElement("p");note.className="my-follow-private";note.textContent="非公開プロフィール "+privateCount+" 件は、公開設定により詳細を表示していません。";host.append(note);}
+}
 async function loadCollectorProfile(){
  const panel=el("profilePanel");panel.style.display=session?"block":"none";
  if(!session)return;
@@ -503,6 +575,7 @@ async function loadCollectorProfile(){
   profileHeader.style.display="flex";
  }
 
+ await loadMyFollowStats();
  el("profileVisibility").value=data?.is_public?"true":"false";
  const {data:collectionSetting,error:collectionSettingError}=await db.from("collection_visibility").select("is_public").eq("user_id",session.user.id).maybeSingle();
  if(collectionSettingError){console.error("[COLLECTION visibility load]",collectionSettingError);}
@@ -526,6 +599,9 @@ async function loadCollectorProfile(){
  Array.from(artistSelect.options).forEach(option=>{option.selected=savedArtists.includes(option.value);});
  renderFavoriteArtistDropdown();
 }
+el("followingCountButton").addEventListener("click",()=>openMyFollowList("following"));
+el("followersCountButton").addEventListener("click",()=>openMyFollowList("followers"));
+el("closeMyFollowList").addEventListener("click",()=>{el("myFollowList").style.display="none";});
 el("editProfile").addEventListener("click",()=>{el("profileForm").style.display="grid";el("profileSavedActions").style.display="none";el("profileSaveMessage").textContent="";});
 el("profileForm").addEventListener("submit",async event=>{
  event.preventDefault();
