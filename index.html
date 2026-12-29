@@ -1189,169 +1189,60 @@ el("close").onclick=()=>el("modal").classList.remove("open");el("modal").onclick
 ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthUI,0)});return updateAuthUI();}).catch(error=>{console.error('[MY DJ ROOM Supabase load]',error);showNotice('認証システムを読み込めませんでした。ページを再読み込みしてください。詳細: '+error.message);});
 </script>
 
-<script>
-(function(){
- const home=document.querySelector('[data-community-nav="home"]');
- const shell=document.querySelector('main.community-only');
- if(!home||!shell)return;
- home.addEventListener('click',function(event){
-  event.preventDefault();
-  shell.classList.remove('following-feed-mode','profile-only-mode','post-only-mode','dm-only-mode');
-  shell.classList.add('home-feed-mode');
-  const profile=document.getElementById('profilePanel');
-  const collectors=document.getElementById('communityProfiles');
-  const feed=document.getElementById('communityFeed');
-  if(profile)profile.style.display='none';
-  if(collectors)collectors.style.display='none';
-  if(feed)feed.style.display='block';
-  if(typeof activeCommunityPostId!=='undefined')activeCommunityPostId=null;
-  if(typeof loadCommunityPosts==='function')loadCommunityPosts();
-  window.scrollTo({top:0,behavior:'smooth'});
- });
-})();
-</script>
-
 
 <script>
-(function(){
- const postNav=document.querySelector('[data-community-nav="post"]');
- const shell=document.querySelector('main.community-only');
- if(!postNav||!shell)return;
- postNav.addEventListener('click',function(event){
-  event.preventDefault();
-  shell.classList.remove('home-feed-mode','following-feed-mode','profile-only-mode','post-only-mode','dm-only-mode');
-  const profile=document.getElementById('profilePanel');
-  const collectors=document.getElementById('communityProfiles');
-  const feed=document.getElementById('communityFeed');
-  const composer=document.getElementById('communityComposerDetails');
-  if(profile)profile.style.display='none';
-  if(collectors)collectors.style.display='none';
-  if(feed)feed.style.display='block';
-  if(composer){composer.style.display='block';composer.open=true;composer.scrollIntoView({behavior:'smooth',block:'start'});}
- });
-})();
-</script>
-
-
-<script>
-(function(){
- const profileNav=document.querySelector('[data-community-nav="profile"]');
- const shell=document.querySelector('main.community-only');
- if(!profileNav||!shell)return;
- profileNav.addEventListener('click',function(event){
-  event.preventDefault();
-  shell.classList.remove('home-feed-mode','following-feed-mode','post-only-mode','dm-only-mode');
-  const profile=document.getElementById('profilePanel');
-  const collectors=document.getElementById('communityProfiles');
-  const feed=document.getElementById('communityFeed');
-  const composer=document.getElementById('communityComposerDetails');
-  if(feed){feed.style.display='none';feed.classList.remove('community-post-detail-mode');}
-  if(collectors)collectors.style.display='none';
-  if(composer){composer.style.display='none';composer.open=false;}
-  if(profile){profile.style.display='block';}
-  if(typeof activeCommunityPostId!=='undefined')activeCommunityPostId=null;
-  if(typeof loadOwnCommunityPostGrid==='function')loadOwnCommunityPostGrid();
-  window.scrollTo({top:0,behavior:'smooth'});
- });
-})();
-</script>
-
-
-<script>
-(function(){
- document.addEventListener('click',function(event){
-  const link=event.target.closest('.community-bottom-nav a');
-  if(!link)return;
-  const shell=document.querySelector('main.community-only');
-  if(!shell)return;
-  if(link.matches('[data-community-nav="profile"]')){
-   event.preventDefault();event.stopImmediatePropagation();
-   shell.classList.remove('home-feed-mode','following-feed-mode','profile-only-mode','post-only-mode','dm-only-mode');shell.classList.add('profile-only-mode');
-   const profile=document.getElementById('profilePanel');
-   const collectors=document.getElementById('communityProfiles');
-   const feed=document.getElementById('communityFeed');
-   const composer=document.getElementById('communityComposerDetails');
-   if(profile)profile.style.display='block';
-   if(collectors)collectors.style.display='none';
-   if(feed){feed.style.display='none';feed.classList.remove('community-post-detail-mode');}
-   if(composer){composer.open=false;composer.style.display='none';}
-   if(typeof activeCommunityPostId!=='undefined')activeCommunityPostId=null;
-   if(typeof loadOwnCommunityPostGrid==='function')loadOwnCommunityPostGrid();
-   window.scrollTo({top:0,behavior:'auto'});
-  }else{
-   shell.classList.remove('home-feed-mode','following-feed-mode','profile-only-mode','post-only-mode','dm-only-mode');
-  }
- },true);
-})();
-</script>
-<script>
-(function(){
- const nav=document.querySelector('[data-community-nav="feed"]');
- const shell=document.querySelector('main.community-only');
- if(!nav||!shell)return;
- nav.addEventListener('click',function(event){
-  event.preventDefault();
-  shell.classList.remove('home-feed-mode','profile-only-mode','following-feed-mode','post-only-mode','dm-only-mode');
-  shell.classList.add('following-feed-mode');
-  const profile=document.getElementById('profilePanel');
-  const collectors=document.getElementById('communityProfiles');
-  const feed=document.getElementById('communityFeed');
-  const composer=document.getElementById('communityComposerDetails');
-  if(profile)profile.style.display='none';
-  if(collectors)collectors.style.display='none';
-  if(feed){feed.style.display='block';feed.classList.remove('community-post-detail-mode');}
-  if(composer){composer.style.display='none';composer.open=false;}
-  if(typeof activeCommunityPostId!=='undefined')activeCommunityPostId=null;
-  const title=document.getElementById('communityFeedTitle');
-  if(title)title.textContent='FOLLOWING';
-  if(typeof loadCommunityPosts==='function')loadCommunityPosts(null,'following');
-  window.scrollTo({top:0,behavior:'smooth'});
- });
-})();
-</script>
-
-<script>
-/* Dedicated POST and DM destinations; keep each tab focused on one task. */
+/* Unified community navigation: one delegated handler owns every tab transition. */
 (function(){
  const shell=document.querySelector('main.community-only');
  if(!shell)return;
- function hideSections(){
-  const profile=document.getElementById('profilePanel');
-  const collectors=document.getElementById('communityProfiles');
-  const feed=document.getElementById('communityFeed');
-  const composer=document.getElementById('communityComposerDetails');
+ const modes=['home-feed-mode','following-feed-mode','profile-only-mode','post-only-mode','dm-only-mode'];
+ const get=id=>document.getElementById(id);
+ document.addEventListener('click',function(event){
+  const link=event.target.closest('[data-community-nav]');
+  if(!link||!shell.contains(link))return;
+  const destination=link.getAttribute('data-community-nav');
+  if(!['home','feed','post','dm','profile'].includes(destination))return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+
+  shell.classList.remove(...modes);
+  const profile=get('profilePanel');
+  const collectors=get('communityProfiles');
+  const feed=get('communityFeed');
+  const composer=get('communityComposerDetails');
+  const dmSection=get('directMessages');
+
   if(profile)profile.style.display='none';
   if(collectors)collectors.style.display='none';
   if(feed){feed.style.display='block';feed.classList.remove('community-post-detail-mode');}
-  if(composer){composer.open=true;composer.style.display='block';}
+  if(composer){composer.open=false;composer.style.display='none';}
+  if(dmSection)dmSection.style.display='none';
   if(typeof activeCommunityPostId!=='undefined')activeCommunityPostId=null;
- }
- document.addEventListener('click',function(event){
-  const post=event.target.closest('[data-community-nav="post"]');
-  const dm=event.target.closest('[data-community-nav="dm"]');
-  if(!post&&!dm)return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  shell.classList.remove('home-feed-mode','following-feed-mode','profile-only-mode','dm-only-mode','post-only-mode');
-  hideSections();
-  const composer=document.getElementById('communityComposerDetails');
-  const dmSection=document.getElementById('directMessages');
-  if(post){
+
+  if(destination==='home'){
+   shell.classList.add('home-feed-mode');
+   if(typeof loadCommunityPosts==='function')loadCommunityPosts();
+  }else if(destination==='feed'){
+   shell.classList.add('following-feed-mode');
+   const title=get('communityFeedTitle');
+   if(title)title.textContent='FOLLOWING';
+   if(typeof loadCommunityPosts==='function')loadCommunityPosts(null,'following');
+  }else if(destination==='profile'){
+   shell.classList.add('profile-only-mode');
+   if(profile)profile.style.display='block';
+   if(typeof loadOwnCommunityPostGrid==='function')loadOwnCommunityPostGrid();
+  }else if(destination==='post'){
    shell.classList.add('post-only-mode');
    if(composer){composer.open=true;composer.style.display='block';}
-   if(dmSection)dmSection.style.display='none';
-   window.scrollTo({top:0,behavior:'smooth'});
-  }else{
+  }else if(destination==='dm'){
    shell.classList.add('dm-only-mode');
-   if(composer){composer.open=false;composer.style.display='none';}
    if(dmSection)dmSection.style.display='block';
-   const panel=document.getElementById('dmPanel');
+   const panel=get('dmPanel');
    if(panel)panel.style.display='block';
    if(typeof loadDirectMessages==='function')loadDirectMessages();
-   window.scrollTo({top:0,behavior:'smooth'});
   }
+  window.scrollTo({top:0,behavior:'smooth'});
  },true);
 })();
 </script>
-
 </body></html>
