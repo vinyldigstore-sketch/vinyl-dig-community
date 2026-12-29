@@ -118,6 +118,12 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
  .community-only.home-feed-mode #communityPostList{display:grid!important;gap:14px!important}
  .community-only.home-feed-mode #communityPostList article{margin:0!important}
 }
+
+/* PROFILE: isolate the signed-in user's own profile and posts from every community feed. */
+@media(max-width:760px){
+ .community-only.profile-only-mode > :not(#profilePanel):not(.community-bottom-nav){display:none!important}
+ .community-only.profile-only-mode #profilePanel{display:block!important;margin:0!important}
+}
 </style>
 </head>
 <body>
