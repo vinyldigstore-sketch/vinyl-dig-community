@@ -43,11 +43,52 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 
 
 .community-only .hero:not(.community-hero),.community-only .stats,.community-only .progress-head,.community-only .track,.community-only #addConfirm,.community-only .toolbar,.community-only #catalogTab,.community-only #collectionTab,.community-only #filters,.community-only #grid,.community-only footer.note,.community-only .modal{display:none!important}.community-only #communityProfiles{margin-top:10px}.community-only #communityFeed{margin-top:18px}.community-only .community-hero{padding:22px 0 18px}.community-only .community-hero h1{font-size:clamp(36px,7vw,54px)}
+
+/* COMMUNITY 2.0 — social layout only; existing data and actions are preserved. */
+.community-only{max-width:760px;padding:18px 18px 104px}
+.community-only .community-hero{padding:12px 0 20px;text-align:left}
+.community-only .community-hero .eyebrow{font-size:9px;letter-spacing:.22em}
+.community-only .community-hero h1{font-size:clamp(30px,7vw,42px);margin:7px 0 4px}
+.community-only .community-hero .sub{font-size:10px}
+#profilePanel{border-radius:2px!important;padding:18px!important;margin:12px 0 18px!important}
+#profilePanel h2{font-size:24px!important}
+#communityProfiles,#communityFeed{border:0!important;border-top:1px solid var(--line)!important;background:transparent!important;padding:18px 0!important;margin:18px 0!important}
+#communityProfiles h2,#communityFeed h2{font-size:22px!important}
+#communityStatus{margin:5px 0 12px}
+#publicProfileList{display:flex!important;gap:10px!important;overflow-x:auto;padding:3px 0 12px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+#publicProfileList .collector-card{flex:0 0 min(82%,300px);min-width:0;grid-template-columns:minmax(0,1fr);gap:10px;border-radius:3px;background:var(--panel);scroll-snap-align:start;padding:14px}
+#publicProfileList .collector-link{align-items:center}
+#publicProfileList .collector-avatar{width:52px;height:52px;flex-basis:52px}
+#publicProfileList .collector-card .community-follow{margin:0 0 0 64px;justify-self:start}
+#communityNotifications,#directMessages{padding:0!important;border:0!important;margin:8px 0 10px!important}
+#notificationToggle,#dmToggle{border-radius:2px;text-align:left!important;background:var(--panel);padding:12px 14px;width:100%;font-size:10px;letter-spacing:.14em}
+.community-composer{margin:14px 0 18px;border:1px solid var(--line);background:var(--panel)}
+.community-composer summary{cursor:pointer;list-style:none;padding:15px;font-size:11px;letter-spacing:.16em;color:var(--gold)}
+.community-composer summary::-webkit-details-marker{display:none}
+.community-composer summary span{display:block;margin-top:5px;color:var(--muted);font-size:11px;letter-spacing:0}
+.community-composer[open]{padding:0 14px 4px}
+#communityPostList{gap:18px!important}
+#communityPostList article{border:1px solid var(--line)!important;background:var(--panel)!important;padding:14px!important;border-radius:2px}
+#communityPostList article>p{font-size:14px!important}
+#communityPostList article>img{max-height:none!important;max-width:100%;object-fit:cover!important}
+#communityPostList .post-comment-form{flex-wrap:wrap}
+.community-bottom-nav{display:none}
+@media(max-width:760px){
+ .community-only{padding:12px 14px 96px}
+ .community-only .community-hero{padding:8px 0 16px}
+ #profilePanel{margin:10px 0 16px!important}
+ #communityProfiles,#communityFeed{margin:12px 0!important;padding:15px 0!important}
+ #communityPostList article{padding:12px!important}
+ .community-bottom-nav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;justify-content:space-around;gap:2px;padding:8px 5px calc(8px + env(safe-area-inset-bottom));background:rgba(23,24,21,.97);border-top:1px solid var(--line);backdrop-filter:blur(12px)}
+ .community-bottom-nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);text-decoration:none;font-size:8px;letter-spacing:.08em;padding:3px 0}
+ .community-bottom-nav a span{font-size:21px;line-height:1.1;color:var(--gold)}
+}
+
 </style>
 </head>
 <body>
 <main class="shell community-only">
-<section class="hero community-hero"><div class="eyebrow">VINYL DIG · THE ART OF DISCOVERY</div><h1>COMMUNITY</h1><div class="sub">CONNECT · SHARE · DISCOVER</div></section>
+<section class="hero community-hero" id="communityTop"><div class="eyebrow">VINYL DIG · THE ART OF DISCOVERY</div><h1>COMMUNITY</h1><div class="sub">CONNECT · SHARE · DISCOVER</div></section>
 <section class="hero"><div class="eyebrow">YOUR PERSONAL VINYL ARCHIVE</div><h1>MY RECORD COLLECTION</h1><div class="sub">COLLECT · DISCOVER · PLAY</div>
 
 
@@ -131,6 +172,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
    </div>
   </div>
  </div>
+ <details id="communityComposerDetails" class="community-composer"><summary>＋ POST A DIG <span>レコードや音楽の発見をシェア</span></summary>
  <form id="communityPostForm" style="display:grid;gap:10px;margin:14px 0 20px">
   <textarea id="postBody" maxlength="1200" required placeholder="最近見つけたレコード、DIGの記録、音楽のことをシェア…" style="width:100%;min-height:100px;padding:12px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font:14px/1.6 inherit;resize:vertical"></textarea>
   <label for="postImageFile" style="display:block;padding:12px;border:1px solid var(--line);color:var(--muted);font-size:12px;cursor:pointer">＋ 写真を選択（JPEG・PNG・WebP／5MBまで）</label>
@@ -142,6 +184,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
   </div>
   <small style="color:var(--muted)">投稿はMY RECORD COLLECTIONとは別管理です。スマホの写真から画像を選択できます。</small>
  </form>
+ </details>
  <div id="communityPostStatus" style="font-size:12px;color:var(--muted);margin-bottom:8px"></div>
  <div id="communityPostList" style="display:grid;gap:12px"></div>
 </section>
@@ -149,6 +192,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 <div class="controls" style="margin-top:18px"><button class="filter active" id="catalogTab">DISCOVER CATALOG</button><button class="filter" id="collectionTab">MY COLLECTION</button></div><nav class="filters" id="filters" aria-label="Genre filters"></nav>
 <section class="grid" id="grid" aria-live="polite"></section>
 <footer class="note">VINYL DIG · MY RECORD COLLECTION<br>公開カタログは誰でも閲覧できます。コレクションはログイン中の本人だけが閲覧できます。アルバム画像の権利は各権利者に帰属します。</footer>
+<nav class="community-bottom-nav" aria-label="Community navigation"><a href="#communityTop"><span>⌂</span>HOME</a><a href="#communityProfiles"><span>◎</span>COLLECTORS</a><a href="#communityComposerDetails"><span>＋</span>POST</a><a href="#communityFeed"><span>▤</span>FEED</a><a href="#profilePanel"><span>◉</span>PROFILE</a></nav>
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="dialog"><button class="close" id="close" aria-label="Close">×</button><div id="detailCover"></div><div><div class="detail-label" id="detailGenre"></div><h2 id="detailTitle"></h2><div id="detailArtist" class="artist"></div><p id="detailDesc"></p><div class="meta"><span id="detailRarity" class="rarity"></span><span id="detailYear" class="genre"></span></div><a class="link" id="detailLink" href="#" target="_blank" rel="noopener">READ RELATED ARTICLE ↗</a></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
