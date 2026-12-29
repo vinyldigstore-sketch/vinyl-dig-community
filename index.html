@@ -72,6 +72,17 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 #communityPostList article>p{font-size:14px!important}
 #communityPostList article>img{max-height:none!important;max-width:100%;object-fit:cover!important}
 #communityPostList .post-comment-form{flex-wrap:wrap}
+
+.profile-posts-section{margin:18px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
+.profile-post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:12px}
+.profile-post-tile{position:relative;display:block;aspect-ratio:1/1;min-width:0;overflow:hidden;background:var(--panel2);border:0;padding:0;color:var(--ink);text-align:left}
+.profile-post-tile img{display:block;width:100%;height:100%;object-fit:cover}
+.profile-post-tile .profile-post-text{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;padding:9px;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.profile-post-tile .profile-post-kind{position:absolute;right:5px;bottom:5px;padding:3px 5px;background:rgba(0,0,0,.68);font-size:8px;letter-spacing:.08em}
+.profile-post-grid-status{font-size:11px;color:var(--muted);margin:10px 0 0}
+.public-profile-posts{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+@media(max-width:760px){.profile-post-grid{gap:2px}.profile-post-tile .profile-post-text{font-size:9px;padding:7px}}
+
 .community-bottom-nav{display:none}
 @media(max-width:760px){
  .community-only{padding:12px 14px 96px}
@@ -101,6 +112,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
   <h2 style="font:26px Georgia,serif;margin:8px 0 6px">MY PROFILE</h2>
   <p id="profileStatus" style="color:var(--muted);font-size:12px;line-height:1.7;margin:0 0 12px">コレクター情報を登録できます。</p>
   <div id="profileSavedActions" style="display:none;gap:8px;flex-wrap:wrap;margin:0 0 16px"><a id="publicProfileView" class="filter" href="#" style="text-decoration:none">VIEW PUBLIC PROFILE ↗</a><button type="button" class="filter" id="editProfile">EDIT PROFILE</button></div>
+  <section id="myCommunityPostGridSection" class="profile-posts-section" style="display:none"><div class="detail-label">MY POSTS</div><div id="myCommunityPostGrid" class="profile-post-grid"></div><p id="myCommunityPostGridStatus" class="profile-post-grid-status"></p></section>
   <form id="profileForm" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
     <label style="grid-column:1/-1;font-size:10px;color:var(--muted)">PROFILE VISIBILITY
       <select class="search" id="profileVisibility" style="display:block;width:100%;margin-top:6px;min-height:48px;padding:10px 36px 10px 12px;background-color:var(--panel);color:var(--ink)"><option value="false">PRIVATE — 自分だけに表示</option><option value="true">PUBLIC — コレクター一覧に公開</option></select>
@@ -578,6 +590,12 @@ async function loadPublicCollectorProfiles(){
   }
   detail.querySelector("#publicCollectionSection")?.remove();
   collectionHtml=collectionHtml.replace("<section ", '<section id="publicCollectionSection" ');
+  
+  const {data:publicPosts,error:publicPostsError}=await db.from("community_posts").select("id,user_id,body,image_url,visibility,created_at").eq("user_id",data.id).eq("visibility","public").order("created_at",{ascending:false}).limit(60);
+  if(publicPostsError)console.error("[PUBLIC COMMUNITY POSTS]",publicPostsError);
+  const publicGrid=await buildCommunityPostGrid(publicPosts||[]);
+  detail.insertAdjacentHTML("beforeend",'<section class="public-profile-posts"><div class="detail-label">PUBLIC POSTS</div><div class="profile-post-grid">'+publicGrid+'</div><p class="profile-post-grid-status">'+(publicPosts||[]).length+' POSTS</p></section>');
+
   detail.insertAdjacentHTML("beforeend",collectionHtml);
   detail.style.display="block";status.textContent="公開コレクタープロフィール";
   }
@@ -594,6 +612,31 @@ renderGenreCheckboxes();
 function safePostUrl(value){
  try{const u=new URL(value);return u.protocol==="https:"?u.href:"";}catch{return "";}
 }
+
+async function buildCommunityPostGrid(posts,ownerView=false){
+ const rows=posts||[],items=[];
+ for(const post of rows){
+  let image="";
+  if(post.image_url){
+   if(/^https:\/\//i.test(post.image_url))image=post.image_url;
+   else {const {data,error}=await db.storage.from("community-post-images").createSignedUrl(post.image_url,3600);if(error)console.error("[COMMUNITY profile post image]",error);else image=data?.signedUrl||"";}
+  }
+  const media=image?'<img src="'+escapeProfileText(image)+'" alt="Community post" loading="lazy">':'<span class="profile-post-text">'+escapeProfileText(post.body||"")+'</span>';
+  const kind=post.image_url?"PHOTO":"POST";
+  items.push('<div class="profile-post-tile" aria-label="'+escapeProfileText(kind)+'">'+media+'<span class="profile-post-kind">'+kind+'</span></div>');
+ }
+ return items.join("");
+}
+async function loadOwnCommunityPostGrid(){
+ const section=el("myCommunityPostGridSection"),grid=el("myCommunityPostGrid"),status=el("myCommunityPostGridStatus");
+ if(!session){section.style.display="none";grid.innerHTML="";status.textContent="";return;}
+ section.style.display="block";status.textContent="投稿を読み込み中…";
+ const {data:posts,error}=await db.from("community_posts").select("id,user_id,body,image_url,visibility,created_at").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(60);
+ if(error){console.error("[COMMUNITY own post grid]",error);status.textContent="投稿を読み込めませんでした。";return;}
+ grid.innerHTML=await buildCommunityPostGrid(posts,true);
+ status.textContent=posts?.length?posts.length+" POSTS": "まだ投稿はありません。";
+}
+
 
 let activeDmPartner=null,activeDmPartnerName="";
 
@@ -867,7 +910,7 @@ el("communityPostList").addEventListener("click",async event=>{
  if(error){console.error("[COMMUNITY post delete]",error);showNotice("投稿を削除できませんでした。");button.disabled=false;return;}
  await loadCommunityPosts();showNotice("投稿を削除しました。");
 });
-async function updateAuthUI(){await ensureSupabase();const {data}=await db.auth.getSession();session=data.session;el("authMessage").textContent=session?"ログイン中: "+session.user.email+" — あなた専用のコレクションです。":"";el("authFields").style.display=session?"none":"flex";el("signOut").style.display=session?"inline-block":"none";await refreshOwned();await loadCollectorProfile();await loadPublicCollectorProfiles();await loadCommunityPosts();await loadDirectMessages();if(session)await startDmRealtime();else await stopDmRealtime();render();await prepareArticleAdd()}
+async function updateAuthUI(){await ensureSupabase();const {data}=await db.auth.getSession();session=data.session;el("authMessage").textContent=session?"ログイン中: "+session.user.email+" — あなた専用のコレクションです。":"";el("authFields").style.display=session?"none":"flex";el("signOut").style.display=session?"inline-block":"none";await refreshOwned();await loadCollectorProfile();await loadPublicCollectorProfiles();await loadCommunityPosts();await loadOwnCommunityPostGrid();await loadDirectMessages();if(session)await startDmRealtime();else await stopDmRealtime();render();await prepareArticleAdd()}
 function authErrorMessage(error,mode){
  const code=error?.code||error?.name||'';
  const message=String(error?.message||'');
