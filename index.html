@@ -73,6 +73,13 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 #communityPostList article>img{max-height:none!important;max-width:100%;object-fit:cover!important}
 #communityPostList .post-comment-form{flex-wrap:wrap}
 
+.my-community-profile-header{display:flex;align-items:center;gap:18px;padding:16px 0 18px;border-bottom:1px solid var(--line);margin:10px 0 14px}
+.my-community-profile-avatar{width:88px;height:88px;flex:0 0 88px;border-radius:50%;overflow:hidden;border:1px solid var(--gold);display:grid;place-items:center;background:var(--panel2);color:var(--gold);font:28px Georgia,serif}
+.my-community-profile-avatar img{width:100%;height:100%;object-fit:cover}
+.my-community-profile-main{min-width:0;flex:1}.my-community-profile-main>strong{font-size:17px;letter-spacing:.04em}
+.my-community-profile-stats{display:flex;gap:22px;margin-top:9px;font-size:11px;color:var(--muted)}.my-community-profile-stats b{color:var(--ink);font-size:14px}
+.my-community-profile-main p{font-size:11px;line-height:1.5;color:var(--muted);margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:760px){.my-community-profile-header{gap:15px;padding:12px 0 15px}.my-community-profile-avatar{width:76px;height:76px;flex-basis:76px}}
 .profile-posts-section{margin:18px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
 .profile-post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:12px}
 .profile-post-tile{position:relative;display:block;aspect-ratio:1/1;min-width:0;overflow:hidden;background:var(--panel2);border:0;padding:0;color:var(--ink);text-align:left}
@@ -111,6 +118,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
   <div class="detail-label">VINYL DIG COLLECTOR PROFILE</div>
   <h2 style="font:26px Georgia,serif;margin:8px 0 6px">MY PROFILE</h2>
   <p id="profileStatus" style="color:var(--muted);font-size:12px;line-height:1.7;margin:0 0 12px">コレクター情報を登録できます。</p>
+  <div id="myCommunityProfileHeader" class="my-community-profile-header" style="display:none"><div id="myCommunityProfileAvatar" class="my-community-profile-avatar"></div><div class="my-community-profile-main"><strong id="myCommunityProfileName">COLLECTOR</strong><div class="my-community-profile-stats"><span><b id="myCommunityPostCount">0</b> POSTS</span></div><p id="myCommunityProfileBio"></p></div></div>
   <div id="profileSavedActions" style="display:none;gap:8px;flex-wrap:wrap;margin:0 0 16px"><a id="publicProfileView" class="filter" href="#" style="text-decoration:none">VIEW PUBLIC PROFILE ↗</a><button type="button" class="filter" id="editProfile">EDIT PROFILE</button></div>
   <section id="myCommunityPostGridSection" class="profile-posts-section" style="display:none"><div class="detail-label">MY POSTS</div><div id="myCommunityPostGrid" class="profile-post-grid"></div><p id="myCommunityPostGridStatus" class="profile-post-grid-status"></p></section>
   <form id="profileForm" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
@@ -464,6 +472,15 @@ async function loadCollectorProfile(){
  const {data,error}=await db.from("profiles").select("id,username,is_public,avatar_url,bio,country,city,favorite_genres,favorite_artists").eq("id",session.user.id).maybeSingle();
  if(error){console.error("[MY PROFILE load]",error);el("profileStatus").textContent="プロフィールを読み込めませんでした。時間をおいて再度お試しください。";return;}
  el("profileStatus").textContent=data?(data.is_public?"プロフィールは公開中です。":"プロフィールはPRIVATEです。本人だけが確認できます。"):"はじめまして。初期設定はPRIVATEです。";
+ const profileHeader=el("myCommunityProfileHeader");
+ if(profileHeader){
+  const avatar=el("myCommunityProfileAvatar"),username=data?.username||"COLLECTOR";
+  avatar.innerHTML=data?.avatar_url?'<img src="'+escapeProfileText(data.avatar_url)+'" alt="">':"V";
+  el("myCommunityProfileName").textContent=username;
+  el("myCommunityProfileBio").textContent=[data?.bio||"",[data?.city,data?.country].filter(Boolean).join(", ")].filter(Boolean).join("\\n");
+  profileHeader.style.display="flex";
+ }
+
  el("profileVisibility").value=data?.is_public?"true":"false";
  const {data:collectionSetting,error:collectionSettingError}=await db.from("collection_visibility").select("is_public").eq("user_id",session.user.id).maybeSingle();
  if(collectionSettingError){console.error("[COLLECTION visibility load]",collectionSettingError);}
@@ -634,7 +651,7 @@ async function loadOwnCommunityPostGrid(){
  const {data:posts,error}=await db.from("community_posts").select("id,user_id,body,image_url,visibility,created_at").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(60);
  if(error){console.error("[COMMUNITY own post grid]",error);status.textContent="投稿を読み込めませんでした。";return;}
  grid.innerHTML=await buildCommunityPostGrid(posts,true);
- status.textContent=posts?.length?posts.length+" POSTS": "まだ投稿はありません。";
+ const count=posts?.length||0;const countNode=el("myCommunityPostCount");if(countNode)countNode.textContent=String(count);status.textContent=posts?.length?posts.length+" POSTS": "まだ投稿はありません。";
 }
 
 
