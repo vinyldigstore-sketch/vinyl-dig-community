@@ -1279,7 +1279,7 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
    if(typeof loadOwnCommunityPostGrid==='function')loadOwnCommunityPostGrid();
    window.scrollTo({top:0,behavior:'auto'});
   }else{
-   shell.classList.remove('profile-only-mode');
+   shell.classList.remove('home-feed-mode','following-feed-mode','profile-only-mode','post-only-mode','dm-only-mode');
   }
  },true);
 })();
