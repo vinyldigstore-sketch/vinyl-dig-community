@@ -1100,7 +1100,7 @@ async function submitFollowAction(button){
  const result=state==="FOLLOWING"||state==="REQUESTED"?await db.from("follows").delete().eq("follower_id",session.user.id).eq("following_id",targetId):await db.from("follows").insert({follower_id:session.user.id,following_id:targetId,status:"pending"});
  button.disabled=false;
  if(result.error){console.error("[COMMUNITY follow]",result.error);showNotice("フォロー申請を更新できませんでした。");return;}
- await loadPublicCollectorProfiles();showNotice(state==="FOLLOWING"?"フォローを解除しました。":state==="REQUESTED"?"申請を取り消しました。":"フォロー申請を送りました。");
+ await loadPublicCollectorProfiles();await loadMyFollowStats();showNotice(state==="FOLLOWING"?"フォローを解除しました。":state==="REQUESTED"?"申請を取り消しました。":"フォロー申請を送りました。");
 }
 el("publicProfileList").addEventListener("click",event=>{const button=event.target.closest(".community-follow");if(button)submitFollowAction(button);});
 el("publicProfileDetail").addEventListener("click",event=>{const button=event.target.closest(".community-follow");if(button)submitFollowAction(button);});
@@ -1110,7 +1110,7 @@ el("followRequestList").addEventListener("click",async event=>{
  button.disabled=true;
  const result=action==="approve"?await db.from("follows").update({status:"accepted"}).eq("follower_id",requester).eq("following_id",session.user.id).eq("status","pending"):await db.from("follows").delete().eq("follower_id",requester).eq("following_id",session.user.id).eq("status","pending");
  if(result.error){console.error("[FOLLOW decision]",result.error);showNotice("申請を処理できませんでした。");button.disabled=false;return;}
- await loadPublicCollectorProfiles();showNotice(action==="approve"?"フォローを承認しました。":"フォロー申請を拒否しました。");
+ await loadPublicCollectorProfiles();await loadMyFollowStats();showNotice(action==="approve"?"フォローを承認しました。":"フォロー申請を拒否しました。");
 });
 el("signOut").onclick=async()=>{await db.auth.signOut();view="catalog";await updateAuthUI()};
 el("confirmAddButton").onclick=confirmArticleAdd;el("cancelAddButton").onclick=cancelArticleAdd;
