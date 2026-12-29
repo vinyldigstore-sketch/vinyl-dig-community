@@ -243,6 +243,15 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 .community-only.collectors-only-mode #communityProfiles{display:block!important;margin:0!important;padding:18px 0 100px!important}
 .community-only.collectors-only-mode #communityProfiles #publicProfileList{display:flex!important}
 
+
+/* Enforce the collector collection as a single three-column cover gallery. */
+#publicProfileDetail #publicCollectionSection{display:block!important;margin:18px 0 0!important;padding:14px 0 0!important;border-top:1px solid var(--line)!important}
+#publicProfileDetail #publicCollectionSection .collector-record-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important;width:100%!important}
+#publicProfileDetail #publicCollectionSection .collection-grid-tile{display:block!important;min-width:0!important;width:100%!important;margin:0!important;padding:0!important;border:0!important}
+#publicProfileDetail #publicCollectionSection .collection-grid-cover{display:block!important;width:100%!important;aspect-ratio:1/1!important;overflow:hidden!important}
+#publicProfileDetail #publicCollectionSection .collection-grid-cover img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+#publicProfileDetail .public-profile-posts{display:none!important}
+
 </style>
 </head>
 <body>
@@ -800,11 +809,6 @@ async function loadPublicCollectorProfiles(){
   detail.querySelector("#publicCollectionSection")?.remove();
   collectionHtml=collectionHtml.replace("<section ", '<section id="publicCollectionSection" ');
   
-  const {data:publicPosts,error:publicPostsError}=await db.from("community_posts").select("id,user_id,body,image_url,visibility,created_at").eq("user_id",data.id).eq("visibility","public").order("created_at",{ascending:false}).limit(60);
-  if(publicPostsError)console.error("[PUBLIC COMMUNITY POSTS]",publicPostsError);
-  const publicGrid=await buildCommunityPostGrid(publicPosts||[]);
-  detail.insertAdjacentHTML("beforeend",'<section class="public-profile-posts"><div class="detail-label">PUBLIC POSTS</div><div class="profile-post-grid">'+publicGrid+'</div><p class="profile-post-grid-status">'+(publicPosts||[]).length+' POSTS</p></section>');
-
   detail.insertAdjacentHTML("beforeend",collectionHtml);
   detail.style.display="block";status.textContent="公開コレクタープロフィール";
   }
