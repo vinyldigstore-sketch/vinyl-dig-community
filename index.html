@@ -746,7 +746,8 @@ let activeCommunityPostId=null,communityPostReturnState=null;
 function openCommunityPostFromGrid(event){
  const tile=event.target.closest(".profile-post-tile");if(!tile)return;
  const postId=tile.dataset.postId;if(!postId)return;
- if(!communityPostReturnState)communityPostReturnState={profilePanel:el("profilePanel").style.display,communityProfiles:el("communityProfiles").style.display,communityFeed:el("communityFeed").style.display};
+ if(!communityPostReturnState)communityPostReturnState={profilePanel:el("profilePanel").style.display,communityProfiles:el("communityProfiles").style.display,communityFeed:el("communityFeed").style.display,profileOnlyMode:document.querySelector("main.community-only").classList.contains("profile-only-mode"),homeFeedMode:document.querySelector("main.community-only").classList.contains("home-feed-mode")};
+ document.querySelector("main.community-only").classList.remove("profile-only-mode","home-feed-mode");
  activeCommunityPostId=postId;
  el("profilePanel").style.display="none";el("communityProfiles").style.display="none";
  el("communityFeed").classList.add("community-post-detail-mode");el("communityFeedTitle").textContent="POST";
@@ -990,7 +991,7 @@ el("communityPostList").addEventListener("click",async event=>{
  if(back){
   activeCommunityPostId=null;el("communityFeed").classList.remove("community-post-detail-mode");el("communityFeedTitle").textContent="COMMUNITY POSTS";
   await loadCommunityPosts();
-  if(communityPostReturnState){el("profilePanel").style.display=communityPostReturnState.profilePanel;el("communityProfiles").style.display=communityPostReturnState.communityProfiles;el("communityFeed").style.display=communityPostReturnState.communityFeed;communityPostReturnState=null;}
+  if(communityPostReturnState){el("profilePanel").style.display=communityPostReturnState.profilePanel;el("communityProfiles").style.display=communityPostReturnState.communityProfiles;el("communityFeed").style.display=communityPostReturnState.communityFeed;const shell=document.querySelector("main.community-only");shell.classList.toggle("profile-only-mode",!!communityPostReturnState.profileOnlyMode);shell.classList.toggle("home-feed-mode",!!communityPostReturnState.homeFeedMode);communityPostReturnState=null;}
   const returnTarget=el("profilePanel").style.display!=="none"?"profilePanel":"communityProfiles";el(returnTarget).scrollIntoView({behavior:"smooth",block:"start"});return;
  }
  const replySend=event.target.closest('.post-reply-form button[type="submit"]');
