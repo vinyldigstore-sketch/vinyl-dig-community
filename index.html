@@ -44,6 +44,9 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 
 .community-only .hero:not(.community-hero),.community-only .stats,.community-only .progress-head,.community-only .track,.community-only #addConfirm,.community-only .toolbar,.community-only #catalogTab,.community-only #collectionTab,.community-only #filters,.community-only #grid,.community-only footer.note,.community-only .modal{display:none!important}.community-only #communityProfiles{margin-top:10px}.community-only #communityFeed{margin-top:18px}.community-only .community-hero{padding:22px 0 18px}.community-only .community-hero h1{font-size:clamp(36px,7vw,54px)}
 
+/* Remove the signed-in collector from the public directory: MY PROFILE already represents this account. */
+#communityProfiles>.detail-label{display:none!important}
+#communityFeed>.detail-label{display:none!important}
 /* COMMUNITY 2.0 — social layout only; existing data and actions are preserved. */
 .community-only{max-width:760px;padding:18px 18px 104px}
 .community-only .community-hero{padding:12px 0 20px;text-align:left}
@@ -625,7 +628,7 @@ async function loadPublicCollectorProfiles(){
  if(error){console.error("[COMMUNITY profiles]",error);if(!target)status.textContent="コレクター一覧を読み込めませんでした。";return;}
  let followStatus={};
  if(session){const {data:relations}=await db.from("follows").select("following_id,status").eq("follower_id",session.user.id);(relations||[]).forEach(row=>followStatus[row.following_id]=row.status);}
- list.innerHTML=(data||[]).map(profile=>renderPublicProfileCard(profile,followStatus,session?.user?.id||null)).join("");
+ list.innerHTML=(data||[]).filter(profile=>profile.id!==session.user.id).map(profile=>renderPublicProfileCard(profile,followStatus,session?.user?.id||null)).join("");
  await loadIncomingFollowRequests();
  if(!target)status.textContent=(data||[]).length?"公開中のコレクター":"まだ公開プロフィールはありません。プロフィールを登録するとここに表示されます。";
 }
