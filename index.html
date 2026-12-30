@@ -467,7 +467,14 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
   <div id="postImagePreviewWrap" style="display:none"><img id="postImagePreview" alt="投稿画像プレビュー" style="display:block;max-width:100%;max-height:240px;object-fit:contain;border:1px solid var(--line)"><button type="button" id="clearPostImage" class="filter" style="margin-top:6px">画像を外す</button></div>
   <label for="postVideoFile" style="display:block;padding:12px;border:1px solid var(--line);color:var(--muted);font-size:12px;cursor:pointer">＋ 動画を選択（MP4・MOV・WebM／60秒以内／50MBまで）</label>
   <input id="postVideoFile" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" style="width:100%;color:var(--muted);font-size:12px">
-  <div id="postVideoPreviewWrap" style="display:none"><video id="postVideoPreview" controls muted playsinline preload="metadata" style="display:block;width:100%;max-height:280px;background:#000"></video><button type="button" id="clearPostVideo" class="filter" style="margin-top:6px">動画を外す</button></div>
+  <div id="postVideoPreviewWrap" style="display:none;gap:8px">
+   <video id="postVideoPreview" controls muted playsinline preload="metadata" style="display:block;width:100%;max-height:280px;background:#000"></video>
+   <label for="postVideoCoverTime" style="display:block;color:var(--muted);font-size:11px">カバーにする場面を選択</label>
+   <input id="postVideoCoverTime" type="range" min="0" max="0" step="0.1" value="0" style="width:100%">
+   <div id="postVideoCoverStatus" style="font-size:11px;color:var(--muted)">動画を選ぶとカバー画像を作成できます。</div>
+   <img id="postVideoCoverPreview" alt="選択した動画カバーのプレビュー" style="display:none;width:100%;max-height:180px;object-fit:contain;background:#111">
+   <button type="button" id="clearPostVideo" class="filter" style="margin-top:6px">動画を外す</button>
+  </div>
   <div id="postUploadProgress" role="status" aria-live="polite" style="font-size:11px;color:var(--muted)"></div>
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
    <select id="postVisibility" class="search" style="flex:1;min-width:170px"><option value="public">PUBLIC — 全体公開</option><option value="followers">FOLLOWERS — 承認済みフォロワー</option><option value="private">PRIVATE — 自分のみ</option></select>
@@ -1205,7 +1212,7 @@ async function loadCommunityPosts(focusPostId=null,feedMode="all"){
   if(followError){console.error("[COMMUNITY following feed]",followError);status.textContent="FEEDを読み込めませんでした。";list.innerHTML="";return;}
   followedIds=[...new Set((relations||[]).map(row=>row.following_id).filter(id=>id&&id!==session.user.id))];
  }
- let postsQuery=db.from("community_posts").select("id,user_id,body,image_url,video_url,visibility,created_at");
+ let postsQuery=db.from("community_posts").select("id,user_id,body,image_url,video_url,video_thumbnail_url,visibility,created_at");
  if(feedMode==="following"){
   postsQuery=postsQuery.in("visibility",["public","followers"]);
   if(followedIds.length)postsQuery=postsQuery.in("user_id",followedIds);
@@ -1216,7 +1223,7 @@ async function loadCommunityPosts(focusPostId=null,feedMode="all"){
  let visiblePosts=posts||[];
  const requestedFocusPostId=activeCommunityPostId||focusPostId;
  if(requestedFocusPostId&&!visiblePosts.some(p=>p.id===requestedFocusPostId)){
-  const focused=await db.from("community_posts").select("id,user_id,body,image_url,video_url,visibility,created_at").eq("id",requestedFocusPostId).maybeSingle();
+  const focused=await db.from("community_posts").select("id,user_id,body,image_url,video_url,video_thumbnail_url,visibility,created_at").eq("id",requestedFocusPostId).maybeSingle();
   if(focused.error)console.error("[COMMUNITY focused post]",focused.error);
   if(focused.data&&["public","followers"].includes(focused.data.visibility)&&(feedMode!=="following"||followedIds?.includes(focused.data.user_id)))visiblePosts=[focused.data,...visiblePosts];
  }
@@ -1236,20 +1243,21 @@ async function loadCommunityPosts(focusPostId=null,feedMode="all"){
  const commentIds=[...new Set(comments.map(x=>x.user_id))],commentProfiles=new Map(profiles.map(p=>[p.id,p]));
  const missingIds=commentIds.filter(id=>!commentProfiles.has(id));
  if(missingIds.length){const r=await db.from("profiles").select("id,username").in("id",missingIds);(r.data||[]).forEach(p=>commentProfiles.set(p.id,p));}
- const byId=new Map(profiles.map(p=>[p.id,p])),imageUrls=new Map(),videoUrls=new Map();
+ const byId=new Map(profiles.map(p=>[p.id,p])),imageUrls=new Map(),videoUrls=new Map(),videoCoverUrls=new Map();
  for(const p of feedPosts){
   if(p.image_url){
    if(/^https:\/\//i.test(p.image_url)){imageUrls.set(p.id,p.image_url);}
    else{const {data:signed,error:signedError}=await db.storage.from("community-post-images").createSignedUrl(p.image_url,3600);if(signedError)console.error("[COMMUNITY image URL]",signedError);else if(signed?.signedUrl)imageUrls.set(p.id,signed.signedUrl);}
   }
   if(p.video_url){const {data:signed,error:signedError}=await db.storage.from("community-post-videos").createSignedUrl(p.video_url,3600);if(signedError)console.error("[COMMUNITY video URL]",signedError);else if(signed?.signedUrl)videoUrls.set(p.id,signed.signedUrl);}
+  if(p.video_thumbnail_url){const {data:signed,error:signedError}=await db.storage.from("community-post-images").createSignedUrl(p.video_thumbnail_url,3600);if(signedError)console.error("[COMMUNITY video cover URL]",signedError);else if(signed?.signedUrl)videoCoverUrls.set(p.id,signed.signedUrl);}
  }
  const likeCounts=new Map(),liked=new Set(),commentsByPost=new Map();
  likes.forEach(x=>{likeCounts.set(x.post_id,(likeCounts.get(x.post_id)||0)+1);if(x.user_id===session.user.id)liked.add(x.post_id);});
  comments.forEach(x=>{if(!commentsByPost.has(x.post_id))commentsByPost.set(x.post_id,[]);commentsByPost.get(x.post_id).push(x);});
  status.textContent=activeCommunityPostId?(renderPosts.length?"1 POST":"投稿を表示できません。"):feedPosts.length?(feedPosts.length+" POSTS"):(feedMode==="following"?"フォロー中の新しい投稿はありません。":"まだ投稿はありません。");
  list.innerHTML=(activeCommunityPostId?'<button type="button" class="community-post-detail-back">← BACK</button>':"")+renderPosts.map(p=>{
-  const profile=byId.get(p.user_id),name=escapeProfileText(profile?.username||"VINYL DIG COLLECTOR"),avatar=safePostUrl(profile?.avatar_url||""),image=imageUrls.get(p.id)||"",video=videoUrls.get(p.id)||"";
+  const profile=byId.get(p.user_id),name=escapeProfileText(profile?.username||"VINYL DIG COLLECTOR"),avatar=safePostUrl(profile?.avatar_url||""),image=imageUrls.get(p.id)||"",video=videoUrls.get(p.id)||"",videoCover=videoCoverUrls.get(p.id)||"";
   const date=new Date(p.created_at).toLocaleString("ja-JP",{year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
   const mine=p.user_id===session.user.id;
   const postComments=commentsByPost.get(p.id)||[];
@@ -1262,14 +1270,52 @@ async function loadCommunityPosts(focusPostId=null,feedMode="all"){
  const replyHtml=replies.map(r=>{const replyName=commentProfiles.get(r.user_id)?.username||"COLLECTOR",replyStamp=escapeProfileText(new Date(r.created_at).toLocaleString("ja-JP",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}));return '<div data-comment-id="'+escapeProfileText(r.id)+'" style="margin:9px 0 0 18px;padding:8px 10px;border-left:2px solid var(--gold);background:rgba(255,255,255,.025);font-size:12px"><a href="'+escapeProfileText(profileUrl(replyName))+'" style="color:var(--ink);text-decoration:none"><strong>'+escapeProfileText(replyName)+'</strong></a><span style="color:var(--muted);font-size:10px"> · '+replyStamp+'</span><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;line-height:1.5">'+escapeProfileText(r.body)+'</p>' +(r.user_id===session.user.id?'<button type="button" class="filter delete-post-comment" data-comment-id="'+escapeProfileText(r.id)+'" style="font-size:9px;padding:4px 7px">DELETE</button>':"")+'</div>';}).join("");
  return '<div data-comment-root="'+escapeProfileText(x.id)+'" style="padding:9px 0;border-top:1px solid var(--line);font-size:12px">'+profileLink+'<span style="color:var(--muted);font-size:10px"> · '+stamp+'</span><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0 0;line-height:1.5">'+escapeProfileText(x.body)+'</p>'+ownDelete+replyButton+replyHtml+'</div>';
 }).join("");
-  return '<article data-post-id="'+escapeProfileText(p.id)+'" style="padding:14px;border:1px solid var(--line);background:var(--bg)"><header style="display:flex;align-items:center;gap:10px;margin-bottom:10px">'+(avatar?'<img src="'+escapeProfileText(avatar)+'" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:50%">':'<span style="width:38px;height:38px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold)">V</span>')+'<span style="min-width:0;flex:1"><strong style="font-size:13px">'+name+'</strong><small style="display:block;color:var(--muted);font-size:10px">'+escapeProfileText(date)+'</small></span>' +(mine?'<button type="button" class="filter edit-community-post" data-post-id="'+escapeProfileText(p.id)+'" data-body="'+escapeProfileText(p.body||"")+'" data-visibility="'+escapeProfileText(p.visibility||"public")+'" style="font-size:10px">EDIT</button><button type="button" class="filter delete-community-post" data-post-id="'+escapeProfileText(p.id)+'" style="font-size:10px">DELETE</button>':"")+'</header><p style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:13px;margin:0 0 10px">'+escapeProfileText(p.body)+'</p>' +(image?'<img src="'+escapeProfileText(image)+'" alt="Post image" loading="lazy" style="display:block;width:100%;max-height:360px;object-fit:contain;background:#111;margin-top:8px">':"")+(video?'<video controls playsinline preload="metadata" style="display:block;width:100%;max-height:420px;background:#000;margin-top:8px"><source src="'+escapeProfileText(video)+'"></video>':"")+'<div style="display:flex;gap:8px;align-items:center;margin:12px 0 8px"><button type="button" class="filter community-like" data-post-id="'+escapeProfileText(p.id)+'" style="color:'+(liked.has(p.id)?"var(--gold)":"var(--muted)")+'">'+(liked.has(p.id)?"♥ LIKED":"♡ LIKE")+' · '+(likeCounts.get(p.id)||0)+'</button><span style="font-size:10px;color:var(--muted)">COMMENT · '+postComments.length+'</span></div><div class="post-comments">'+commentHtml+'</div><form class="post-comment-form" data-post-id="'+escapeProfileText(p.id)+'" style="display:flex;gap:7px;margin-top:10px"><input class="search" name="comment" maxlength="500" placeholder="コメントを書く…" required style="min-width:0;flex:1"><button class="filter" type="submit">SEND</button></form></article>';
+  return '<article data-post-id="'+escapeProfileText(p.id)+'" style="padding:14px;border:1px solid var(--line);background:var(--bg)"><header style="display:flex;align-items:center;gap:10px;margin-bottom:10px">'+(avatar?'<img src="'+escapeProfileText(avatar)+'" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:50%">':'<span style="width:38px;height:38px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold)">V</span>')+'<span style="min-width:0;flex:1"><strong style="font-size:13px">'+name+'</strong><small style="display:block;color:var(--muted);font-size:10px">'+escapeProfileText(date)+'</small></span>' +(mine?'<button type="button" class="filter edit-community-post" data-post-id="'+escapeProfileText(p.id)+'" data-body="'+escapeProfileText(p.body||"")+'" data-visibility="'+escapeProfileText(p.visibility||"public")+'" style="font-size:10px">EDIT</button><button type="button" class="filter delete-community-post" data-post-id="'+escapeProfileText(p.id)+'" style="font-size:10px">DELETE</button>':"")+'</header><p style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:13px;margin:0 0 10px">'+escapeProfileText(p.body)+'</p>' +(image?'<img src="'+escapeProfileText(image)+'" alt="Post image" loading="lazy" style="display:block;width:100%;max-height:360px;object-fit:contain;background:#111;margin-top:8px">':"")+(video?'<video controls playsinline preload="metadata" '+(videoCover?'poster="'+escapeProfileText(videoCover)+'" ':'')+'style="display:block;width:100%;max-height:420px;background:#000;margin-top:8px"><source src="'+escapeProfileText(video)+'"></video>':"")+'<div style="display:flex;gap:8px;align-items:center;margin:12px 0 8px"><button type="button" class="filter community-like" data-post-id="'+escapeProfileText(p.id)+'" style="color:'+(liked.has(p.id)?"var(--gold)":"var(--muted)")+'">'+(liked.has(p.id)?"♥ LIKED":"♡ LIKE")+' · '+(likeCounts.get(p.id)||0)+'</button><span style="font-size:10px;color:var(--muted)">COMMENT · '+postComments.length+'</span></div><div class="post-comments">'+commentHtml+'</div><form class="post-comment-form" data-post-id="'+escapeProfileText(p.id)+'" style="display:flex;gap:7px;margin-top:10px"><input class="search" name="comment" maxlength="500" placeholder="コメントを書く…" required style="min-width:0;flex:1"><button class="filter" type="submit">SEND</button></form></article>';
  }).join("");
  if(feedMode!=="following")await loadCommunityNotifications();
 }
-let selectedCommunityVideo=null;
+let selectedCommunityVideo=null,selectedCommunityVideoCover=null,communityVideoObjectUrl=null,communityCoverCaptureToken=0;
 function clearCommunityVideo(){
- selectedCommunityVideo=null;el("postVideoFile").value="";el("postVideoPreview").pause();el("postVideoPreview").removeAttribute("src");el("postVideoPreview").load();el("postVideoPreviewWrap").style.display="none";
+ selectedCommunityVideo=null;selectedCommunityVideoCover=null;communityCoverCaptureToken++;
+ el("postVideoFile").value="";el("postVideoPreview").pause();el("postVideoPreview").removeAttribute("src");el("postVideoPreview").load();
+ if(communityVideoObjectUrl)URL.revokeObjectURL(communityVideoObjectUrl);communityVideoObjectUrl=null;
+ const cover=el("postVideoCoverPreview"),old=cover.dataset.objectUrl;if(old)URL.revokeObjectURL(old);cover.removeAttribute("src");cover.dataset.objectUrl="";cover.style.display="none";
+ el("postVideoCoverTime").value="0";el("postVideoCoverTime").max="0";el("postVideoCoverTime").dataset.initialized="";el("postVideoCoverStatus").textContent="動画を選ぶとカバー画像を作成できます。";
+ el("postVideoPreviewWrap").style.display="none";
 }
+function captureCommunityVideoCover(){
+ const video=el("postVideoPreview"),time=Number(el("postVideoCoverTime").value)||0,token=++communityCoverCaptureToken;
+ if(!video.videoWidth||!video.videoHeight)return;
+ const capture=()=>{
+  if(token!==communityCoverCaptureToken||!selectedCommunityVideo)return;
+  try{
+   const canvas=document.createElement("canvas"),scale=Math.min(1,1280/video.videoWidth);
+   canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+   canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
+   canvas.toBlob(blob=>{
+    if(token!==communityCoverCaptureToken)return;
+    if(!blob){el("postVideoCoverStatus").textContent="この場面を画像にできませんでした。";return;}
+    selectedCommunityVideoCover=blob;
+    const preview=el("postVideoCoverPreview"),url=URL.createObjectURL(blob),old=preview.dataset.objectUrl;
+    preview.src=url;preview.dataset.objectUrl=url;preview.style.display="block";
+    if(old)URL.revokeObjectURL(old);
+    el("postVideoCoverStatus").textContent="選択した場面をカバーに設定しました。";
+   },"image/jpeg",0.86);
+  }catch(error){el("postVideoCoverStatus").textContent="カバー画像を作成できませんでした。";}
+ };
+ if(Math.abs(video.currentTime-time)<0.08){capture();return;}
+ video.currentTime=time;
+}
+el("postVideoCoverTime").addEventListener("input",()=>{
+ const video=el("postVideoPreview");video.pause();video.currentTime=Number(el("postVideoCoverTime").value)||0;
+});
+el("postVideoPreview").addEventListener("seeked",()=>{
+ if(el("postVideoCoverTime").dataset.initialized==="1")captureCommunityVideoCover();
+});
+el("postVideoPreview").addEventListener("loadedmetadata",()=>{
+ const video=el("postVideoPreview"),slider=el("postVideoCoverTime");
+ slider.max=String(Math.max(0,video.duration-0.1));slider.value="0";slider.dataset.initialized="1";captureCommunityVideoCover();
+});
 function clearCommunityImage(){
  el("postImageFile").value="";el("postImagePreview").removeAttribute("src");el("postImagePreviewWrap").style.display="none";
 }
@@ -1299,7 +1345,8 @@ el("postVideoFile").addEventListener("change",async()=>{
  }catch(error){
   URL.revokeObjectURL(objectUrl);el("postVideoFile").value="";wrap.style.display="none";showNotice(error.message||"動画を確認できませんでした。");return;
  }
- clearCommunityImage();selectedCommunityVideo=file;preview.src=objectUrl;wrap.style.display="block";
+ clearCommunityImage();if(communityVideoObjectUrl)URL.revokeObjectURL(communityVideoObjectUrl);
+ communityVideoObjectUrl=objectUrl;selectedCommunityVideo=file;preview.src=objectUrl;wrap.style.display="grid";
 });
 el("clearPostVideo").addEventListener("click",clearCommunityVideo);
 let tusLoadPromise=null;
@@ -1360,7 +1407,7 @@ el("communityPostForm").addEventListener("submit",async event=>{
  if(imageFile&&(!["image/jpeg","image/png","image/webp"].includes(imageFile.type)||imageFile.size>5*1024*1024)){showNotice("JPEG・PNG・WebP形式で、5MB以内の画像を選んでください。");return;}
  if(videoFile&&(!["video/mp4","video/quicktime","video/webm"].includes(videoFile.type)||videoFile.size>50*1024*1024)){showNotice("MP4・MOV・WebM形式で、50MB以内の動画を選んでください。");return;}
  const button=el("publishPost");button.disabled=true;button.textContent="UPLOADING…";
- let imagePath=null,videoPath=null,videoUploaded=false;
+ let imagePath=null,videoPath=null,videoUploaded=false,coverPath=null;
  try{
   if(imageFile){
    const ext=imageFile.type==="image/jpeg"?"jpg":imageFile.type==="image/png"?"png":"webp";
@@ -1373,14 +1420,20 @@ el("communityPostForm").addEventListener("submit",async event=>{
    videoPath=session.user.id+"/"+crypto.randomUUID()+"."+ext;
    await uploadCommunityVideo(videoFile,videoPath,percent=>{el("postUploadProgress").textContent="動画をアップロード中… "+percent+"%";});videoUploaded=true;
   }
+  if(videoFile&&selectedCommunityVideoCover){
+   coverPath=session.user.id+"/"+crypto.randomUUID()+".jpg";
+   const {error:coverError}=await db.storage.from("community-post-images").upload(coverPath,selectedCommunityVideoCover,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
+   if(coverError)throw coverError;
+  }
   button.textContent="POSTING…";
-  const {error}=await db.from("community_posts").insert({user_id:session.user.id,body,image_url:imagePath,video_url:videoPath,visibility:el("postVisibility").value});
+  const {error}=await db.from("community_posts").insert({user_id:session.user.id,body,image_url:imagePath,video_url:videoPath,video_thumbnail_url:coverPath,visibility:el("postVisibility").value});
   if(error)throw error;
   el("postBody").value="";clearCommunityImage();clearCommunityVideo();el("postUploadProgress").textContent="";el("postVisibility").value="public";
   await loadCommunityPosts();showNotice("投稿しました。");
  }catch(error){
   console.error("[COMMUNITY post create]",error);
   if(imagePath)await db.storage.from("community-post-images").remove([imagePath]);
+  if(coverPath)await db.storage.from("community-post-images").remove([coverPath]);
   if(videoPath&&videoUploaded)await db.storage.from("community-post-videos").remove([videoPath]);
   el("postUploadProgress").textContent="";
   const detail=error?.message||error?.name||"原因不明のエラー";
