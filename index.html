@@ -151,7 +151,7 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 }
 
 /* PROFILE tab: show only the signed-in account's own profile. Keep the collector directory and its public collection gallery out of this view at every viewport width. */
-main.community-only.profile-only-mode > :not(#profilePanel):not(.community-bottom-nav){
+main.community-only.profile-only-mode > :not(#profilePanel):not(#authPanel):not(.community-bottom-nav){
  display:none!important;
 }
 main.community-only.profile-only-mode #profilePanel{
@@ -164,7 +164,7 @@ main.community-only.profile-only-mode #communityFeed{
 
 /* PROFILE: isolate the signed-in user's own profile and posts from every community feed. */
 @media(max-width:760px){
- .community-only.profile-only-mode > :not(#profilePanel):not(.community-bottom-nav){display:none!important}
+ .community-only.profile-only-mode > :not(#profilePanel):not(#authPanel):not(.community-bottom-nav){display:none!important}
  .community-only.profile-only-mode #profilePanel{display:block!important;margin:0!important}
 }
 
