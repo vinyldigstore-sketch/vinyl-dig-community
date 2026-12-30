@@ -486,7 +486,7 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="dialog"><button class="close" id="close" aria-label="Close">×</button><div id="detailCover"></div><div><div class="detail-label" id="detailGenre"></div><h2 id="detailTitle"></h2><div id="detailArtist" class="artist"></div><p id="detailDesc"></p><div class="meta"><span id="detailRarity" class="rarity"></span><span id="detailYear" class="genre"></span></div><a class="link" id="detailLink" href="#" target="_blank" rel="noopener">READ RELATED ARTICLE ↗</a></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/lib.es5/browser/index.min.js"></script>
 <script>
 const trackEvent=(name,params={})=>{if(typeof window.gtag==="function")window.gtag("event",name,Object.assign({site_section:"my_record_collection"},params));};
 const SUPABASE_URL="https://jogisbfsyjeqxduaebhy.supabase.co";
@@ -1318,7 +1318,10 @@ function uploadCommunityVideo(file,path,onProgress){
     onProgress:(uploaded,total)=>onProgress(Math.round(uploaded/total*100)),
     onSuccess:resolve
    });
-   upload.start();
+   upload.findPreviousUploads().then(previousUploads=>{
+    if(previousUploads.length)upload.resumeFromPreviousUpload(previousUploads[0]);
+    upload.start();
+   }).catch(reject);
   }catch(error){reject(error);}
  });
 }
