@@ -359,7 +359,7 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
 <div class="stats"><div class="stat"><b id="catalogCount">00</b><span>CATALOG RECORDS</span></div><div class="stat"><b id="count">00</b><span>MY RECORDS</span></div><div class="stat"><b id="points">0</b><span>DIG POINTS</span></div><div class="stat"><b id="rare">00</b><span>RARE FINDS</span></div></div>
 <div class="progress-head"><span>COLLECTION PROGRESS</span><span id="progressText">4 / 12 RECORDS</span></div><div class="track"><div class="fill" id="progressFill"></div></div></section>
 <div id="addNotice" role="status" aria-live="polite" style="display:none;margin:14px 0;padding:13px 15px;border:1px solid var(--gold);color:var(--gold);font-size:12px;line-height:1.6"></div>
-<div id="addConfirm" role="region" aria-live="polite" style="display:none;margin:14px 0;padding:18px;border:1px solid var(--gold);background:var(--panel);color:var(--ink);font-size:12px;line-height:1.7"><div class="detail-label">CONFIRM YOUR ADDITION</div><p id="addConfirmText" style="color:var(--ink);margin:8px 0 14px"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="filter active" id="confirmAddButton">MY COLLECTIONに追加する</button><button type="button" class="filter" id="cancelAddButton">キャンセル</button></div></div><div id="authPanel" class="auth-panel" style="margin:26px 0;padding:18px;border:1px solid var(--line);background:var(--panel)"><div class="detail-label">VINYL DIG MEMBER ACCESS</div><p id="authMessage" style="color:var(--muted);font-size:12px;line-height:1.7"></p><div id="authFields" style="display:flex;gap:8px;flex-wrap:wrap"><input class="search" id="authEmail" type="email" autocomplete="email" placeholder="メールアドレス"><input class="search" id="authPassword" type="password" autocomplete="current-password" placeholder="パスワード"><button type="button" class="filter active" id="signIn" onclick="window.runAuthAction && window.runAuthAction('signin')">ログイン</button><button type="button" class="filter" id="signUp" onclick="window.runAuthAction && window.runAuthAction('signup')">新規登録</button></div><button class="filter" id="signOut" style="display:none;margin-top:10px">ログアウト</button></div>
+<div id="addConfirm" role="region" aria-live="polite" style="display:none;margin:14px 0;padding:18px;border:1px solid var(--gold);background:var(--panel);color:var(--ink);font-size:12px;line-height:1.7"><div class="detail-label">CONFIRM YOUR ADDITION</div><p id="addConfirmText" style="color:var(--ink);margin:8px 0 14px"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="filter active" id="confirmAddButton">MY COLLECTIONに追加する</button><button type="button" class="filter" id="cancelAddButton">キャンセル</button></div></div><div id="authPanel" class="auth-panel" style="margin:26px 0;padding:18px;border:1px solid var(--line);background:var(--panel)"><div class="detail-label">VINYL DIG MEMBER ACCESS</div><p style="margin:10px 0 14px;color:var(--muted);font-size:12px;line-height:1.8">COMMUNITYへの参加には、先にMY RECORD COLLECTIONでのアカウント登録が必要です。まだ登録していない方は、下のリンクからMY RECORD COLLECTIONへ進み、新規登録を行ってください。登録済みの方は、同じメールアドレスとパスワードでログインできます。</p><p style="margin:0 0 16px"><a class="filter active" href="https://vinyldigstore.com/my-dj-room/" target="_blank" rel="noopener">MY RECORD COLLECTIONで新規登録 ↗</a></p><p id="authMessage" style="color:var(--muted);font-size:12px;line-height:1.7"></p><div id="authFields" style="display:flex;gap:8px;flex-wrap:wrap"><input class="search" id="authEmail" type="email" autocomplete="email" placeholder="メールアドレス"><input class="search" id="authPassword" type="password" autocomplete="current-password" placeholder="パスワード"><button type="button" class="filter active" id="signIn" onclick="window.runAuthAction && window.runAuthAction('signin')">ログイン</button></div><button class="filter" id="signOut" style="display:none;margin-top:10px">ログアウト</button></div>
 <section id="profilePanel" style="display:none;margin:18px 0 28px;padding:20px;border:1px solid var(--gold);background:var(--panel)">
   <div class="detail-label">VINYL DIG COLLECTOR PROFILE</div>
   <h2 style="font:26px Georgia,serif;margin:8px 0 6px">MY PROFILE</h2>
@@ -1362,43 +1362,30 @@ function authErrorMessage(error,mode){
  if(code==='invalid_credentials'||/invalid login credentials/i.test(message))return 'メールアドレスまたはパスワードが正しくありません。';
  if(code==='email_not_confirmed'||/email not confirmed/i.test(message))return 'メールアドレスの確認がまだ完了していません。登録確認メールのリンクを開いてください。';
  if(code==='user_already_exists'||/already registered|already exists/i.test(message))return 'このメールアドレスは登録済みです。ログインをお試しください。';
- if(code==='weak_password'||/password should be at least/i.test(message))return 'パスワードは8文字以上で設定してください。';
  if(code==='over_email_send_rate_limit'||/rate limit|email rate limit/i.test(message))return '確認メールの送信回数が上限に達しました。しばらく待ってから再度お試しください。';
  if(/failed to fetch|networkerror|load failed/i.test(message))return '通信に失敗しました。通信環境を確認して、もう一度お試しください。';
- return (mode==='signup'?'新規登録':'ログイン')+'できませんでした: '+message;
+ return 'ログインできませんでした: '+message;
 }
 async function runAuthAction(mode){
+ if(mode!=='signin')return;
  const email=el("authEmail").value.trim(),password=el("authPassword").value;
  if(!email||!el("authEmail").checkValidity()){showNotice("有効なメールアドレスを入力してください。");el("authEmail").focus();return;}
- if(mode==='signup'&&password.length<8){showNotice("パスワードは8文字以上で入力してください。");el("authPassword").focus();return;}
  if(!password){showNotice("パスワードを入力してください。");el("authPassword").focus();return;}
- const signInButton=el("signIn"),signUpButton=el("signUp");
- signInButton.disabled=true;signUpButton.disabled=true;
- const button=mode==='signup'?signUpButton:signInButton;
- const original=button.textContent;button.textContent=mode==='signup'?'登録中…':'ログイン中…';
+ const button=el("signIn");
+ button.disabled=true;const original=button.textContent;button.textContent='ログイン中…';
  try{
   await ensureSupabase();
-  let result;
-  if(mode==='signup'){
-   const emailRedirectTo=new URL(location.pathname,location.origin).href;
-   result=await db.auth.signUp({email,password,options:{emailRedirectTo}});
-  }else{
-   result=await db.auth.signInWithPassword({email,password});
-  }
-  if(result.error){console.error('[MY DJ ROOM auth]',mode,result.error);showNotice(authErrorMessage(result.error,mode));return;}trackEvent("auth_success",{auth_method:mode});
-  if(mode==='signup'){
-   showNotice(result.data?.session?'新規登録が完了しました。MY RECORD COLLECTIONをご利用いただけます。':'確認メールを送信しました。メール内のリンクを開いて登録を完了してください。届かない場合は迷惑メールフォルダも確認してください。');
-   if(result.data?.session)await updateAuthUI();
-  }else{
-   el("authPassword").value='';
-   await updateAuthUI();
-   showNotice('ログインしました。MY RECORD COLLECTIONへようこそ。');
-  }
+  const result=await db.auth.signInWithPassword({email,password});
+  if(result.error){console.error('[COMMUNITY auth]',result.error);showNotice(authErrorMessage(result.error,'signin'));return;}
+  trackEvent("auth_success",{auth_method:"signin"});
+  el("authPassword").value='';
+  await updateAuthUI();
+  showNotice('ログインしました。VINYL DIG COMMUNITYへようこそ。');
  }catch(error){
-  console.error('[MY DJ ROOM auth exception]',mode,error);
-  showNotice(authErrorMessage(error,mode));
+  console.error('[COMMUNITY auth exception]',error);
+  showNotice(authErrorMessage(error,'signin'));
  }finally{
-  signInButton.disabled=false;signUpButton.disabled=false;button.textContent=original;
+  button.disabled=false;button.textContent=original;
  }
 }
 window.runAuthAction=runAuthAction;
