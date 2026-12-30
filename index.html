@@ -390,6 +390,22 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
 .community-story-delete{position:absolute;z-index:5;bottom:max(24px,env(safe-area-inset-bottom));right:16px;border:1px solid #ffffff77;background:#0008;color:#fff;padding:9px 12px;font-size:10px;letter-spacing:.12em}
 @media(max-width:760px){.my-story-controls{margin-left:91px}.community-story-viewer video{max-width:100%;object-fit:contain}}
 
+
+/* Story text overlay composer and playback */
+.community-story-text-layer{position:absolute;z-index:4;inset:0;pointer-events:none;overflow:hidden}
+.community-story-overlay-text{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;font-weight:700;line-height:1.2;text-shadow:0 2px 7px #000b;padding:5px 9px;touch-action:none}
+.community-story-overlay-text.has-bg{background:#0009;border-radius:5px;text-shadow:none}
+.community-story-composer{position:fixed;inset:0;z-index:1100;background:#080908f5;color:var(--ink);display:none;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.community-story-composer.open{display:flex}
+.community-story-composer-card{width:min(520px,100%);max-height:96dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);padding:14px;display:grid;gap:12px}
+.community-story-preview{position:relative;width:min(100%,300px);height:min(55dvh,520px);margin:auto;background:#050505;overflow:hidden;display:grid;place-items:center;touch-action:pan-y}
+.community-story-preview video{width:100%;height:100%;object-fit:contain}
+.community-story-preview .community-story-overlay-text{pointer-events:auto;cursor:grab;user-select:none}
+.community-story-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.community-story-tools label{display:grid;gap:5px;color:var(--muted);font-size:10px}
+.community-story-tools input,.community-story-tools select{width:100%;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:9px}
+.community-story-composer-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:480px){.community-story-composer-card{padding:10px}.community-story-preview{height:48dvh}}
 </style>
 </head>
 <body>
@@ -1042,7 +1058,7 @@ const COMMUNITY_STORY_BUCKET="community-stories",COMMUNITY_STORY_MAX_BYTES=100*1
 let activeCommunityStories=[],activeCommunityStoryIndex=0,activeCommunityStoryOwnerId=null,activeCommunityStoryOwnerName="",communityStoryLoadSequence=0;
 async function loadCommunityStories(userId){
  if(!session||!userId)return [];
- const {data,error}=await db.from("community_stories").select("id,user_id,video_path,created_at,expires_at").eq("user_id",userId).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true});
+ const {data,error}=await db.from("community_stories").select("id,user_id,video_path,created_at,expires_at,overlay").eq("user_id",userId).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true});
  if(error){console.error("[COMMUNITY stories]",error);return [];}
  const rows=[];for(const story of(data||[])){const {data:signed,error:signedError}=await db.storage.from(COMMUNITY_STORY_BUCKET).createSignedUrl(story.video_path,300);if(signedError)console.error("[COMMUNITY story signed URL]",signedError);else if(signed?.signedUrl)rows.push({...story,signedUrl:signed.signedUrl});}
  return rows;
@@ -1073,7 +1089,7 @@ async function showCommunityStoryAt(index,isOwner=false){
  activeCommunityStoryIndex=index;const story=activeCommunityStories[index];
  el("communityStoryOwner").textContent=activeCommunityStoryOwnerName+" · "+new Date(story.created_at).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
  const progress=el("communityStoryProgress");progress.innerHTML=activeCommunityStories.map((_,i)=>'<span class="community-story-progress-segment"><span class="community-story-progress-fill" data-story-segment="'+i+'"></span></span>').join("");progress.querySelectorAll(".community-story-progress-fill").forEach((bar,i)=>{bar.style.width=i<index?"100%":"0%";});el("communityStoryCountLabel").textContent=(index+1)+" / "+activeCommunityStories.length;el("communityStoryDelete").style.display=isOwner?"block":"none";
- video.pause();video.src=story.signedUrl;video.currentTime=0;video.onended=()=>showCommunityStoryAt(activeCommunityStoryIndex+1,isOwner);video.ontimeupdate=()=>{if(video.duration>0){const bar=el("communityStoryProgress").querySelector('[data-story-segment="'+activeCommunityStoryIndex+'"]');if(bar)bar.style.width=Math.min(100,video.currentTime/video.duration*100)+"%";}};
+ video.pause();video.src=story.signedUrl;video.currentTime=0;renderCommunityStoryOverlay(story.overlay);video.onended=()=>showCommunityStoryAt(activeCommunityStoryIndex+1,isOwner);video.ontimeupdate=()=>{if(video.duration>0){const bar=el("communityStoryProgress").querySelector('[data-story-segment="'+activeCommunityStoryIndex+'"]');if(bar)bar.style.width=Math.min(100,video.currentTime/video.duration*100)+"%";}};
  try{await video.play();}catch(error){console.warn("[COMMUNITY story autoplay]",error);}
  if(!isOwner&&story.user_id!==session.user.id){const {error}=await db.from("community_story_views").insert({story_id:story.id,viewer_id:session.user.id});if(error&&error.code!=="23505")console.error("[COMMUNITY story mark viewed]",error);}
 }
@@ -1085,18 +1101,43 @@ async function deleteCurrentCommunityStory(){
  activeCommunityStories.splice(activeCommunityStoryIndex,1);if(!activeCommunityStories.length){closeCommunityStoryViewer();await refreshCommunityStoryAvatar(el("myCommunityProfileAvatar"),session.user.id,el("myCommunityProfileName").textContent,true);}else await showCommunityStoryAt(Math.min(activeCommunityStoryIndex,activeCommunityStories.length-1),true);showNotice("ストーリーズを削除しました。");
  }catch(error){console.error("[COMMUNITY story delete]",error);showNotice("削除できませんでした: "+(error.message||""));button.disabled=false;button.textContent="DELETE STORY";}
 }
+let pendingCommunityStoryFile=null,pendingCommunityStoryPreviewUrl=null,storyOverlay={};
+function currentStoryOverlay(){const text=el("communityStoryOverlayInput").value.trim();return text?{text,x:Number(el("communityStoryPreviewText").dataset.x||50),y:Number(el("communityStoryPreviewText").dataset.y||50),color:el("communityStoryOverlayColor").value,size:el("communityStoryOverlaySize").value,background:el("communityStoryOverlayBackground").checked}:{};}
+function styleCommunityStoryText(node,overlay){if(!node)return;const sizes={small:"18px",medium:"26px",large:"36px"};node.textContent=overlay?.text||"";node.hidden=!overlay?.text;node.style.left=(overlay?.x??50)+"%";node.style.top=(overlay?.y??50)+"%";node.style.color=overlay?.color||"#fff";node.style.fontSize=sizes[overlay?.size]||sizes.medium;node.classList.toggle("has-bg",!!overlay?.background);}
+function renderCommunityStoryOverlay(overlay){styleCommunityStoryText(el("communityStoryTextLayer"),overlay||{});}
+function closeCommunityStoryComposer(){el("communityStoryComposer").classList.remove("open");el("communityStoryComposer").setAttribute("aria-hidden","true");el("communityStoryPreviewVideo").pause();if(pendingCommunityStoryPreviewUrl)URL.revokeObjectURL(pendingCommunityStoryPreviewUrl);pendingCommunityStoryPreviewUrl=null;pendingCommunityStoryFile=null;el("communityStoryFile").value="";}
 async function publishCommunityStory(file){
- if(!session||!file)return;const status=el("communityStoryStatus"),button=el("addCommunityStory");
+ if(!session||!file)return;
  if(!["video/mp4","video/quicktime","video/webm"].includes(file.type)){showNotice("MP4・MOV・WebM形式の動画を選んでください。");return;}
  if(file.size>COMMUNITY_STORY_MAX_BYTES){showNotice("動画は100MB以内にしてください。");return;}
- button.disabled=true;button.textContent="UPLOADING…";let path=null,uploaded=false;
- try{await validateCommunityStoryDuration(file);const ext=file.type==="video/quicktime"?"mov":file.type==="video/webm"?"webm":"mp4";path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
- await uploadCommunityStoryVideo(file,path,p=>{status.textContent="アップロード中 "+p+"%";});uploaded=true;
- const {error}=await db.from("community_stories").insert({user_id:session.user.id,video_path:path});if(error)throw error;
- status.textContent="24時間公開されます。";await refreshCommunityStoryAvatar(el("myCommunityProfileAvatar"),session.user.id,el("myCommunityProfileName").textContent,true);await openCommunityStoryViewer(session.user.id,el("myCommunityProfileName").textContent,true);trackEvent("community_story_published");
- }catch(error){console.error("[COMMUNITY story publish]",error);if(uploaded&&path)await db.storage.from(COMMUNITY_STORY_BUCKET).remove([path]);showNotice(error?.message||"ストーリーズを公開できませんでした。");status.textContent="";}
- finally{button.disabled=false;button.textContent="＋ ADD STORY";el("communityStoryFile").value="";}
+ try{await validateCommunityStoryDuration(file);}catch(error){showNotice(error.message||"動画を確認できません。");return;}
+ pendingCommunityStoryFile=file;pendingCommunityStoryPreviewUrl=URL.createObjectURL(file);
+ const preview=el("communityStoryPreviewVideo");preview.src=pendingCommunityStoryPreviewUrl;preview.currentTime=0;preview.play().catch(()=>{});
+ const text=el("communityStoryPreviewText");text.dataset.x="50";text.dataset.y="50";styleCommunityStoryText(text,{});
+ el("communityStoryOverlayInput").value="";el("communityStoryOverlayColor").value="#ffffff";el("communityStoryOverlaySize").value="medium";el("communityStoryOverlayBackground").checked=false;
+ el("communityStoryComposer").classList.add("open");el("communityStoryComposer").setAttribute("aria-hidden","false");el("communityStoryOverlayInput").focus();
 }
+function updateStoryComposerPreview(){const text=el("communityStoryPreviewText"),overlay=currentStoryOverlay();text.dataset.x=String(overlay.x);text.dataset.y=String(overlay.y);styleCommunityStoryText(text,overlay);}
+["communityStoryOverlayInput","communityStoryOverlayColor","communityStoryOverlaySize","communityStoryOverlayBackground"].forEach(id=>el(id)?.addEventListener("input",updateStoryComposerPreview));
+(function enableStoryTextDrag(){const node=el("communityStoryPreviewText"),area=el("communityStoryPreview");if(!node||!area)return;let dragging=false;node.addEventListener("pointerdown",event=>{if(!node.textContent)return;dragging=true;node.setPointerCapture(event.pointerId);event.preventDefault();});node.addEventListener("pointermove",event=>{if(!dragging)return;const rect=area.getBoundingClientRect();node.dataset.x=String(Math.max(6,Math.min(94,(event.clientX-rect.left)/rect.width*100)));node.dataset.y=String(Math.max(6,Math.min(94,(event.clientY-rect.top)/rect.height*100)));updateStoryComposerPreview();});node.addEventListener("pointerup",()=>dragging=false);node.addEventListener("pointercancel",()=>dragging=false);})();
+el("communityStoryComposerCancel")?.addEventListener("click",closeCommunityStoryComposer);
+el("communityStoryComposer")?.addEventListener("click",event=>{if(event.target.id==="communityStoryComposer")closeCommunityStoryComposer();});
+el("communityStoryComposerPublish")?.addEventListener("click",async()=>{
+ const file=pendingCommunityStoryFile;if(!file||!session)return;
+ const button=el("communityStoryComposerPublish"),status=el("communityStoryComposerStatus"),addButton=el("addCommunityStory");
+ storyOverlay=currentStoryOverlay();button.disabled=true;button.textContent="UPLOADING…";addButton.disabled=true;
+ let path=null,uploaded=false;
+ try{
+  const ext=file.type==="video/quicktime"?"mov":file.type==="video/webm"?"webm":"mp4";path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
+  await uploadCommunityStoryVideo(file,path,p=>{status.textContent="アップロード中 "+p+"%";});uploaded=true;
+  const {error}=await db.from("community_stories").insert({user_id:session.user.id,video_path:path,overlay:storyOverlay});if(error)throw error;
+  status.textContent="24時間公開されます。";closeCommunityStoryComposer();
+  await refreshCommunityStoryAvatar(el("myCommunityProfileAvatar"),session.user.id,el("myCommunityProfileName").textContent,true);
+  await openCommunityStoryViewer(session.user.id,el("myCommunityProfileName").textContent,true);trackEvent("community_story_published");
+ }catch(error){console.error("[COMMUNITY story publish]",error);if(uploaded&&path)await db.storage.from(COMMUNITY_STORY_BUCKET).remove([path]);showNotice(error?.message||"ストーリーズを公開できませんでした。");status.textContent="";}
+ finally{button.disabled=false;button.textContent="PUBLISH STORY";addButton.disabled=false;addButton.textContent="＋ ADD STORY";}
+});
+
 el("addCommunityStory")?.addEventListener("click",()=>el("communityStoryFile")?.click());
 el("communityStoryFile")?.addEventListener("change",event=>{const f=event.target.files?.[0];if(f)publishCommunityStory(f);});
 el("myCommunityProfileAvatar")?.addEventListener("click",()=>openCommunityStoryViewer(session?.user?.id,el("myCommunityProfileName")?.textContent,true));
@@ -1790,5 +1831,5 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
  }
 })();
 </script>
-<div id="communityStoryViewer" class="community-story-viewer" aria-hidden="true"><div class="community-story-progress" id="communityStoryProgress"></div><div id="communityStoryCountLabel" class="community-story-count-label" aria-live="polite"></div><button type="button" class="community-story-close" id="communityStoryClose" aria-label="閉じる">×</button><div class="community-story-owner" id="communityStoryOwner"></div><video id="communityStoryVideo" playsinline autoplay preload="metadata"></video><button type="button" class="community-story-zone story-prev" id="communityStoryPrev" aria-label="前へ"></button><button type="button" class="community-story-zone story-next" id="communityStoryNext" aria-label="次へ"></button><button type="button" class="community-story-delete" id="communityStoryDelete" style="display:none">DELETE STORY</button></div>
-</body></html>
+<div id="communityStoryViewer" class="community-story-viewer" aria-hidden="true"><div class="community-story-progress" id="communityStoryProgress"></div><div id="communityStoryCountLabel" class="community-story-count-label" aria-live="polite"></div><button type="button" class="community-story-close" id="communityStoryClose" aria-label="閉じる">×</button><div class="community-story-owner" id="communityStoryOwner"></div><video id="communityStoryVideo" playsinline autoplay preload="metadata"></video><div id="communityStoryTextLayer" class="community-story-text-layer community-story-overlay-text" aria-live="off"></div><button type="button" class="community-story-zone story-prev" id="communityStoryPrev" aria-label="前へ"></button><button type="button" class="community-story-zone story-next" id="communityStoryNext" aria-label="次へ"></button><button type="button" class="community-story-delete" id="communityStoryDelete" style="display:none">DELETE STORY</button></div>
+<div id="communityStoryComposer" class="community-story-composer" aria-hidden="true"><div class="community-story-composer-card"><div><div class="detail-label">ADD TEXT TO YOUR STORY</div><p style="margin:5px 0 0;color:var(--muted);font-size:11px">文字をドラッグして好きな位置に配置できます。</p></div><div id="communityStoryPreview" class="community-story-preview"><video id="communityStoryPreviewVideo" playsinline muted loop></video><div id="communityStoryPreviewText" class="community-story-overlay-text" hidden></div></div><label style="display:grid;gap:5px;font-size:10px;color:var(--muted)">TEXT<input id="communityStoryOverlayInput" maxlength="140" placeholder="ストーリーに文字を追加…" class="search" style="width:100%"></label><div class="community-story-tools"><label>文字色<input id="communityStoryOverlayColor" type="color" value="#ffffff"></label><label>文字サイズ<select id="communityStoryOverlaySize"><option value="small">SMALL</option><option value="medium" selected>MEDIUM</option><option value="large">LARGE</option></select></label></div><label style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)"><input id="communityStoryOverlayBackground" type="checkbox"> 文字の背景を付ける</label><div class="community-story-composer-actions"><button type="button" class="filter" id="communityStoryComposerCancel">CANCEL</button><button type="button" class="filter active" id="communityStoryComposerPublish">PUBLISH STORY</button></div><p id="communityStoryComposerStatus" style="margin:0;color:var(--muted);font-size:10px"></p></div></div></body></html>
