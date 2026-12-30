@@ -486,7 +486,7 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="dialog"><button class="close" id="close" aria-label="Close">×</button><div id="detailCover"></div><div><div class="detail-label" id="detailGenre"></div><h2 id="detailTitle"></h2><div id="detailArtist" class="artist"></div><p id="detailDesc"></p><div class="meta"><span id="detailRarity" class="rarity"></span><span id="detailYear" class="genre"></span></div><a class="link" id="detailLink" href="#" target="_blank" rel="noopener">READ RELATED ARTICLE ↗</a></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/lib.es5/browser/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
 <script>
 const trackEvent=(name,params={})=>{if(typeof window.gtag==="function")window.gtag("event",name,Object.assign({site_section:"my_record_collection"},params));};
 const SUPABASE_URL="https://jogisbfsyjeqxduaebhy.supabase.co";
@@ -1302,13 +1302,40 @@ el("postVideoFile").addEventListener("change",async()=>{
  clearCommunityImage();selectedCommunityVideo=file;preview.src=objectUrl;wrap.style.display="block";
 });
 el("clearPostVideo").addEventListener("click",clearCommunityVideo);
+let tusLoadPromise=null;
+async function ensureTusClient(){
+ if(window.tus?.Upload)return window.tus;
+ if(!tusLoadPromise){
+  tusLoadPromise=(async()=>{
+   const urls=[
+    "https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js",
+    "https://unpkg.com/tus-js-client@4.3.1/dist/tus.min.js"
+   ];
+   let lastError=null;
+   for(const url of urls){
+    try{
+     await new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src=url;script.async=true;
+      script.onload=()=>window.tus?.Upload?resolve():reject(new Error("TUSライブラリの初期化に失敗しました。"));
+      script.onerror=()=>reject(new Error("TUSライブラリを読み込めませんでした。"));
+      document.head.appendChild(script);
+     });
+     if(window.tus?.Upload)return window.tus;
+    }catch(error){lastError=error;}
+   }
+   throw lastError||new Error("動画アップロード機能を読み込めませんでした。");
+  })().catch(error=>{tusLoadPromise=null;throw error;});
+ }
+ return tusLoadPromise;
+}
 function uploadCommunityVideo(file,path,onProgress){
  return new Promise(async(resolve,reject)=>{
   try{
    const {data:{session:activeSession}}=await db.auth.getSession();
    if(!activeSession?.access_token)throw new Error("ログイン状態を確認できません。");
-   if(!window.tus?.Upload)throw new Error("動画アップロード機能を読み込めませんでした。");
-   const upload=new window.tus.Upload(file,{
+   const tusClient=await ensureTusClient();
+   const upload=new tusClient.Upload(file,{
     endpoint:"https://jogisbfsyjeqxduaebhy.storage.supabase.co/storage/v1/upload/resumable",
     retryDelays:[0,3000,5000,10000,20000],
     headers:{authorization:"Bearer "+activeSession.access_token,apikey:SUPABASE_PUBLISHABLE_KEY},
@@ -1333,7 +1360,7 @@ el("communityPostForm").addEventListener("submit",async event=>{
  if(imageFile&&(!["image/jpeg","image/png","image/webp"].includes(imageFile.type)||imageFile.size>5*1024*1024)){showNotice("JPEG・PNG・WebP形式で、5MB以内の画像を選んでください。");return;}
  if(videoFile&&(!["video/mp4","video/quicktime","video/webm"].includes(videoFile.type)||videoFile.size>50*1024*1024)){showNotice("MP4・MOV・WebM形式で、50MB以内の動画を選んでください。");return;}
  const button=el("publishPost");button.disabled=true;button.textContent="UPLOADING…";
- let imagePath=null,videoPath=null;
+ let imagePath=null,videoPath=null,videoUploaded=false;
  try{
   if(imageFile){
    const ext=imageFile.type==="image/jpeg"?"jpg":imageFile.type==="image/png"?"png":"webp";
@@ -1344,7 +1371,7 @@ el("communityPostForm").addEventListener("submit",async event=>{
   if(videoFile){
    const ext=videoFile.type==="video/quicktime"?"mov":videoFile.type==="video/webm"?"webm":"mp4";
    videoPath=session.user.id+"/"+crypto.randomUUID()+"."+ext;
-   await uploadCommunityVideo(videoFile,videoPath,percent=>{el("postUploadProgress").textContent="動画をアップロード中… "+percent+"%";});
+   await uploadCommunityVideo(videoFile,videoPath,percent=>{el("postUploadProgress").textContent="動画をアップロード中… "+percent+"%";});videoUploaded=true;
   }
   button.textContent="POSTING…";
   const {error}=await db.from("community_posts").insert({user_id:session.user.id,body,image_url:imagePath,video_url:videoPath,visibility:el("postVisibility").value});
@@ -1354,9 +1381,10 @@ el("communityPostForm").addEventListener("submit",async event=>{
  }catch(error){
   console.error("[COMMUNITY post create]",error);
   if(imagePath)await db.storage.from("community-post-images").remove([imagePath]);
-  if(videoPath)await db.storage.from("community-post-videos").remove([videoPath]);
+  if(videoPath&&videoUploaded)await db.storage.from("community-post-videos").remove([videoPath]);
   el("postUploadProgress").textContent="";
-  showNotice("投稿できませんでした。形式・容量・ログイン状態を確認してください。");
+  const detail=error?.message||error?.name||"原因不明のエラー";
+  showNotice("投稿できませんでした: "+detail);
  }finally{button.disabled=false;button.textContent="POST";}
 });
 el("communityPostList").addEventListener("submit",async event=>{
