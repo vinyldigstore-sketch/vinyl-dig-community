@@ -117,6 +117,12 @@ button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;m
 @media(max-width:760px){.profile-post-grid{gap:2px}.profile-post-tile .profile-post-text{font-size:9px;padding:7px}}
 
 .community-bottom-nav{display:none}
+@media(min-width:761px){
+ .community-bottom-nav{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:center;gap:clamp(12px,2.4vw,34px);width:100%;box-sizing:border-box;padding:13px 22px;margin:0 auto 22px;background:rgba(23,24,21,.97);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+ .community-bottom-nav a{display:flex;align-items:center;gap:9px;padding:7px 3px;color:var(--muted);text-decoration:none;font-size:11px;letter-spacing:.12em;white-space:nowrap;transition:color .18s ease}
+ .community-bottom-nav a:hover,.community-bottom-nav a:focus-visible{color:var(--ink)}
+ .community-bottom-nav a span{display:inline-grid;place-items:center;width:27px;height:27px;border:1px solid var(--line);border-radius:50%;color:var(--gold);font-size:18px;line-height:1}
+}
 @media(max-width:760px){
  .community-only{padding:12px 14px 96px}
  .community-only .community-hero{padding:8px 0 16px}
@@ -345,7 +351,7 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
 </style>
 </head>
 <body>
-<main class="shell community-only">
+<main class="shell community-only"><nav class="community-bottom-nav" aria-label="Community navigation"><a href="#communityFeed" data-community-nav="home"><span>⌂</span>HOME</a><a href="#communityProfiles" data-community-nav="collectors"><span>◎</span>COLLECTORS</a><a href="#communityComposerDetails" data-community-nav="post"><span>＋</span>POST</a><a href="#communityFeed" data-community-nav="feed"><span>▤</span>FEED</a><a href="#directMessages" data-community-nav="dm"><span>✉</span>DM</a><a href="#profilePanel" data-community-nav="profile"><span>◉</span>PROFILE</a></nav>
 <section class="hero community-hero" id="communityTop"><div class="eyebrow">VINYL DIG · THE ART OF DISCOVERY</div><h1>COMMUNITY</h1><div class="sub">CONNECT · SHARE · DISCOVER</div></section>
 <section class="hero"><div class="eyebrow">YOUR PERSONAL VINYL ARCHIVE</div><h1>MY RECORD COLLECTION</h1><div class="sub">COLLECT · DISCOVER · PLAY</div>
 
@@ -452,7 +458,7 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
 <div class="controls" style="margin-top:18px"><button class="filter active" id="catalogTab">DISCOVER CATALOG</button><button class="filter" id="collectionTab">MY COLLECTION</button></div><nav class="filters" id="filters" aria-label="Genre filters"></nav>
 <section class="grid" id="grid" aria-live="polite"></section>
 <footer class="note">VINYL DIG · MY RECORD COLLECTION<br>公開カタログは誰でも閲覧できます。コレクションはログイン中の本人だけが閲覧できます。アルバム画像の権利は各権利者に帰属します。</footer>
-<nav class="community-bottom-nav" aria-label="Community navigation"><a href="#communityFeed" data-community-nav="home"><span>⌂</span>HOME</a><a href="#communityProfiles" data-community-nav="collectors"><span>◎</span>COLLECTORS</a><a href="#communityComposerDetails" data-community-nav="post"><span>＋</span>POST</a><a href="#communityFeed" data-community-nav="feed"><span>▤</span>FEED</a><a href="#directMessages" data-community-nav="dm"><span>✉</span>DM</a><a href="#profilePanel" data-community-nav="profile"><span>◉</span>PROFILE</a></nav>
+
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="dialog"><button class="close" id="close" aria-label="Close">×</button><div id="detailCover"></div><div><div class="detail-label" id="detailGenre"></div><h2 id="detailTitle"></h2><div id="detailArtist" class="artist"></div><p id="detailDesc"></p><div class="meta"><span id="detailRarity" class="rarity"></span><span id="detailYear" class="genre"></span></div><a class="link" id="detailLink" href="#" target="_blank" rel="noopener">READ RELATED ARTICLE ↗</a></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
