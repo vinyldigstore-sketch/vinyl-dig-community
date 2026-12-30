@@ -307,6 +307,13 @@ main.community-only.public-collector-view-mode > :not(#communityProfiles):not(.c
 main.community-only.public-collector-view-mode #communityProfiles{display:block!important;margin:0!important;padding:18px 0 100px!important}
 main.community-only.public-collector-view-mode #communityProfiles.collector-detail-open > :not(#publicProfileDetail){display:none!important}
 main.community-only.public-collector-view-mode #communityProfiles #publicProfileDetail{display:block!important}
+/* Hard-stop community inbox/feed content in the selected public profile route, including async loaders that set inline display styles. */
+main.community-only.public-collector-view-mode #communityFeed,
+main.community-only.public-collector-view-mode #directMessages,
+main.community-only.public-collector-view-mode #communityNotifications,
+main.community-only.public-collector-view-mode #profilePanel,
+main.community-only.public-collector-view-mode #authPanel{display:none!important}
+
 
 /* FINAL COLLECTORS VIEW: selected account = identity + MY RECORD COLLECTION only. */
 main.community-only.collectors-only-mode > :not(#communityProfiles):not(.community-bottom-nav){
@@ -923,7 +930,9 @@ async function loadPublicCollectorProfiles(){
 
  /* A selected collector page is a single-account view: never load or append other profiles, follow requests, or community posts. */
  if(target){
-  document.querySelector("main.community-only")?.classList.add("public-collector-view-mode");
+  const shell=document.querySelector("main.community-only");
+  shell?.classList.add("public-collector-view-mode");
+  ["communityFeed","directMessages","communityNotifications","profilePanel","authPanel"].forEach(id=>{const node=el(id);if(node)node.style.setProperty("display","none","important");});
   section.classList.remove("collector-detail-open");
   const {data,error}=await db.from("profiles").select("id,username,is_public,avatar_url,country,city").eq("username",target).maybeSingle();
   if(error){console.error("[COMMUNITY selected profile]",error);status.textContent="プロフィールを読み込めませんでした。";return;}
