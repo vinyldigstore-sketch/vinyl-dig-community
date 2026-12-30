@@ -821,7 +821,7 @@ async function loadCollectorProfile(){
  const profileHeader=el("myCommunityProfileHeader");
  if(profileHeader){
   const avatar=el("myCommunityProfileAvatar"),username=data?.username||"COLLECTOR";
-  const avatarUrl=safePostUrl(data?.avatar_url||"");avatar.innerHTML=avatarUrl?'<img src="'+escapeProfileText(avatarUrl)+'" alt="">':"V";
+  const avatarUrl=await resolveProfileAvatarUrl(data?.avatar_url||"");avatar.innerHTML=avatarUrl?'<img src="'+escapeProfileText(avatarUrl)+'" alt="">':"V";
   el("myCommunityProfileName").textContent=username;
   el("myCommunityProfileBio").textContent=[data?.bio||"",[data?.city,data?.country].filter(Boolean).join(", ")].filter(Boolean).join("\\n");
   profileHeader.style.display="flex";
@@ -837,7 +837,7 @@ async function loadCollectorProfile(){
  el("profileUsername").value=data?.username||"";
  const publicLink=el("publicProfileView");publicLink.style.display=data?.is_public?"inline-block":"none";if(data?.username)publicLink.href=profileUrl(data.username);
  el("profileAvatarFile").value="";
- el("profileAvatarPreview").src=data?.avatar_url||"";
+ el("profileAvatarPreview").src=await resolveProfileAvatarUrl(data?.avatar_url||"");
  el("profileAvatarPreview").style.display=data?.avatar_url?"block":"none";
  el("profileAvatarHelp").textContent=data?.avatar_url?"登録済みの写真です。新しい写真を選ぶと差し替わります。":"スマホの写真ライブラリから選べます。JPG・PNG・WebP、8MBまで。";
  el("profileBio").value=data?.bio||"";
@@ -871,17 +871,17 @@ el("profileForm").addEventListener("submit",async event=>{
   const {data:existingProfile,error:profileReadError}=await db.from("profiles").select("avatar_url").eq("id",session.user.id).maybeSingle();
   if(profileReadError)throw profileReadError;
   avatarUrl=existingProfile&&existingProfile.avatar_url||null;
+  const makePublic=el("profileVisibility").value==="true";let oldAvatarObject=null;
   if(selectedAvatarFile){
-   const ext=selectedAvatarFile.type==="image/png"?"png":selectedAvatarFile.type==="image/webp"?"webp":"jpg";
-   const path=session.user.id+"/avatar-"+Date.now()+"."+ext;
-   const {error:uploadError}=await db.storage.from("personal-record-covers").upload(path,selectedAvatarFile,{contentType:selectedAvatarFile.type,cacheControl:"3600",upsert:false});
-   if(uploadError)throw uploadError;
-   const publicData=db.storage.from("personal-record-covers").getPublicUrl(path);
-   avatarUrl=publicData.data.publicUrl;
-  }
-  const payload={id:session.user.id,username:el("profileUsername").value.trim(),is_public:el("profileVisibility").value==="true",avatar_url:avatarUrl,bio:el("profileBio").value.trim()||null,country:el("profileCountry").value.trim()||null,city:(citySelect.value==="__other__"?cityOther.value:citySelect.value).trim()||null,favorite_genres:Array.from(selectedFavoriteGenres),favorite_artists:normalizeFavoriteArtistNames(Array.from(el("profileArtists").selectedOptions).map(option=>option.value))};
+   const ext=selectedAvatarFile.type==="image/png"?"png":selectedAvatarFile.type==="image/webp"?"webp":"jpg",path=session.user.id+"/avatar-"+Date.now()+"."+ext,bucket=makePublic?"personal-record-covers":"private-profile-avatars";
+   const {error:uploadError}=await db.storage.from(bucket).upload(path,selectedAvatarFile,{contentType:selectedAvatarFile.type,cacheControl:"3600",upsert:false});if(uploadError)throw uploadError;
+   avatarUrl=makePublic?db.storage.from(bucket).getPublicUrl(path).data.publicUrl:PRIVATE_AVATAR_PREFIX+path;
+   if(existingProfile?.avatar_url){const oldPath=isPrivateAvatarPath(existingProfile.avatar_url)?existingProfile.avatar_url.slice(PRIVATE_AVATAR_PREFIX.length):publicAvatarObjectPath(existingProfile.avatar_url);if(oldPath)oldAvatarObject={bucket:isPrivateAvatarPath(existingProfile.avatar_url)?"private-profile-avatars":"personal-record-covers",path:oldPath};}
+  }else{const migrated=await migrateProfileAvatar(avatarUrl,makePublic);avatarUrl=migrated.value;oldAvatarObject=migrated.oldObject;}
+  const payload={id:session.user.id,username:el("profileUsername").value.trim(),is_public:makePublic,avatar_url:avatarUrl,bio:el("profileBio").value.trim()||null,country:el("profileCountry").value.trim()||null,city:(citySelect.value==="__other__"?cityOther.value:citySelect.value).trim()||null,favorite_genres:Array.from(selectedFavoriteGenres),favorite_artists:normalizeFavoriteArtistNames(Array.from(el("profileArtists").selectedOptions).map(option=>option.value))};
   const {error}=await db.from("profiles").upsert(payload,{onConflict:"id"});
   if(error)throw error;
+  if(oldAvatarObject){const {error:removeError}=await db.storage.from(oldAvatarObject.bucket).remove([oldAvatarObject.path]);if(removeError)console.error("[PROFILE old avatar cleanup]",removeError);}
   const {error:visibilityError}=await db.from("collection_visibility").upsert({user_id:session.user.id,is_public:el("collectionVisibility").value==="true",updated_at:new Date().toISOString()},{onConflict:"user_id"});
   if(visibilityError)throw visibilityError;
   el("profileStatus").textContent=payload.is_public?"プロフィールを公開しました。":"プロフィールをPRIVATEで保存しました。";
@@ -986,6 +986,26 @@ window.returnToCollectorList=function(){document.querySelector("main.community-o
 renderGenreCheckboxes();
 function safePostUrl(value){
  try{const u=new URL(value);return u.protocol==="https:"?u.href:"";}catch{return "";}
+}
+const PRIVATE_AVATAR_PREFIX="private-profile-avatars/";
+function isPrivateAvatarPath(value){return typeof value==="string"&&value.startsWith(PRIVATE_AVATAR_PREFIX);}
+async function resolveProfileAvatarUrl(value){
+ if(!value)return "";
+ if(isPrivateAvatarPath(value)){const path=value.slice(PRIVATE_AVATAR_PREFIX.length);if(!session||!path.startsWith(session.user.id+"/"))return "";const {data,error}=await db.storage.from("private-profile-avatars").createSignedUrl(path,300);if(error){console.error("[PROFILE private avatar URL]",error);return "";}return data?.signedUrl||"";}
+ return safePostUrl(value);
+}
+function publicAvatarObjectPath(value){try{const u=new URL(value),marker="/storage/v1/object/public/personal-record-covers/",i=u.pathname.indexOf(marker);return i>=0?decodeURIComponent(u.pathname.slice(i+marker.length)):null;}catch{return null;}}
+async function migrateProfileAvatar(value,makePublic){
+ if(!value)return {value:null,oldObject:null};
+ const wasPrivate=isPrivateAvatarPath(value);
+ if(wasPrivate===!makePublic)return {value,oldObject:null};
+ let blob,path;
+ if(wasPrivate){path=value.slice(PRIVATE_AVATAR_PREFIX.length);if(!session||!path.startsWith(session.user.id+"/"))throw new Error("非公開写真の所有者を確認できません。");const {data,error}=await db.storage.from("private-profile-avatars").createSignedUrl(path,300);if(error||!data?.signedUrl)throw error||new Error("写真を読み込めません。");const response=await fetch(data.signedUrl);if(!response.ok)throw new Error("写真の取得に失敗しました。");blob=await response.blob();}
+ else{path=publicAvatarObjectPath(value);if(!path)return {value,oldObject:null};const response=await fetch(value);if(!response.ok)throw new Error("写真を非公開領域へ移動できません。");blob=await response.blob();}
+ const ext=path.split(".").pop()||"jpg",mime=blob.type||"image/jpeg",nextPath=session.user.id+"/avatar-"+Date.now()+"."+ext,bucket=makePublic?"personal-record-covers":"private-profile-avatars";
+ const {error:uploadError}=await db.storage.from(bucket).upload(nextPath,blob,{contentType:mime,cacheControl:"3600",upsert:false});if(uploadError)throw uploadError;
+ const nextValue=makePublic?db.storage.from(bucket).getPublicUrl(nextPath).data.publicUrl:PRIVATE_AVATAR_PREFIX+nextPath;
+ return {value:nextValue,oldObject:{bucket:wasPrivate?"private-profile-avatars":"personal-record-covers",path}};
 }
 
 async function buildCommunityPostGrid(posts,ownerView=false){
