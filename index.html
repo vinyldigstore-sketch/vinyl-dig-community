@@ -1668,6 +1668,13 @@ el("communityPostForm").addEventListener("submit",async event=>{
   showNotice("投稿できませんでした: "+detail);
  }finally{button.disabled=false;button.textContent="POST";}
 });
+el("communityPostList").addEventListener("scroll",event=>{
+ const track=event.target.closest?.(".post-image-track");if(!track)return;
+ const carousel=track.closest(".post-image-carousel"),slides=[...track.querySelectorAll(".post-image-slide")];if(!slides.length)return;
+ const index=Math.max(0,Math.min(slides.length-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))));
+ const count=carousel.querySelector(".post-image-count");if(count)count.textContent=(index+1)+" / "+slides.length;
+ carousel.querySelectorAll(".post-image-dots i").forEach((dot,i)=>dot.classList.toggle("active",i===index));
+},true);
 el("communityPostList").addEventListener("submit",async event=>{
  const editForm=event.target.closest(".edit-community-post-form");
  if(editForm){
@@ -1773,9 +1780,10 @@ el("communityPostList").addEventListener("click",async event=>{
  const button=event.target.closest(".delete-community-post");if(!button||!session)return;
  if(!confirm("この投稿を削除しますか？"))return;
  button.disabled=true;
- const {data:deleted,error}=await db.from("community_posts").delete().eq("id",button.dataset.postId).eq("user_id",session.user.id).select("image_url,video_url").maybeSingle();
+ const {data:deleted,error}=await db.from("community_posts").delete().eq("id",button.dataset.postId).eq("user_id",session.user.id).select("image_url,image_urls,video_url").maybeSingle();
  if(error||!deleted){console.error("[COMMUNITY post delete]",error);showNotice("投稿を削除できませんでした。");button.disabled=false;return;}
- if(deleted.image_url&&!/^https:\/\//i.test(deleted.image_url))await db.storage.from("community-post-images").remove([deleted.image_url]);
+ const deletedImages=Array.isArray(deleted.image_urls)&&deleted.image_urls.length?deleted.image_urls:(deleted.image_url?[deleted.image_url]:[]);
+ const storedImages=deletedImages.filter(path=>path&&!/^https:\/\//i.test(path));if(storedImages.length)await db.storage.from("community-post-images").remove([...new Set(storedImages)]);
  if(deleted.video_url)await db.storage.from("community-post-videos").remove([deleted.video_url]);
  await loadCommunityPosts();showNotice("投稿を削除しました。");
 });
