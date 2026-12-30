@@ -877,7 +877,7 @@ async function loadCollectorProfile(){
  if(!session)return;
  el("profileSaveMessage").textContent="";
  await loadFavoriteArtistOptions();
- const {data,error}=await db.from("profiles").select("id,username,is_public,avatar_url,bio,country,city,favorite_genres,favorite_artists").eq("id",session.user.id).maybeSingle();
+ const {data,error}=await db.from("profiles").select("id,username,is_public,avatar_url,bio,website_url,country,city,favorite_genres,favorite_artists").eq("id",session.user.id).maybeSingle();
  if(error){console.error("[MY PROFILE load]",error);el("profileStatus").textContent="プロフィールを読み込めませんでした。時間をおいて再度お試しください。";return;}
  el("profileStatus").textContent=data?(data.is_public?"プロフィールは公開中です。":"プロフィールはPRIVATEです。本人だけが確認できます。"):"はじめまして。初期設定はPRIVATEです。";
  const profileHeader=el("myCommunityProfileHeader");
