@@ -717,44 +717,60 @@ async function loadMyFollowStats(){
  el("myFollowingCount").textContent=String((followingResult.data||[]).length);
  el("myFollowersCount").textContent=String((followersResult.data||[]).length);
 }
+let myFollowListLoadSequence=0;
 async function openMyFollowList(type){
  if(!session)return;
  const following=type==="following";
  const title=following?"FOLLOWING":"FOLLOWERS";
+ const loadSequence=++myFollowListLoadSequence;
  const list=el("myFollowList"),host=el("myFollowListItems");
  el("myFollowListTitle").textContent=title;
  el("myFollowListEyebrow").textContent="VINYL DIG COMMUNITY · "+title;
  host.innerHTML='<p style="color:var(--muted);font-size:11px">読み込み中…</p>';
  list.style.display="block";
- const {data:relations,error}=await db.from("follows").select(following?"following_id":"follower_id").eq(following?"follower_id":"following_id",session.user.id).eq("status","accepted").order("created_at",{ascending:false});
+ const {data:relations,error}=await db.from("follows")
+  .select(following?"following_id,created_at":"follower_id,created_at")
+  .eq(following?"follower_id":"following_id",session.user.id)
+  .eq("status","accepted").order("created_at",{ascending:false});
+ if(loadSequence!==myFollowListLoadSequence)return;
  if(error){console.error("[MY PROFILE follow list]",error);host.textContent="一覧を読み込めませんでした。";return;}
- const ids=(relations||[]).map(row=>following?row.following_id:row.follower_id);
+ const ids=[...new Set((relations||[]).map(row=>following?row.following_id:row.follower_id).filter(id=>id&&id!==session.user.id))];
  if(!ids.length){host.innerHTML='<p style="color:var(--muted);font-size:11px">まだ'+(following?"フォローしているコレクター":"フォロワー")+'はいません。</p>';return;}
- const {data:profiles,error:profileError}=await db.from("profiles").select("id,username,is_public,avatar_url,bio,country,city,favorite_genres,favorite_artists").in("id",ids);
+ const {data:profiles,error:profileError}=await db.from("profiles")
+  .select("id,username,is_public,avatar_url,bio,country,city,favorite_genres,favorite_artists").in("id",ids);
+ if(loadSequence!==myFollowListLoadSequence)return;
  if(profileError){console.error("[MY PROFILE follow profiles]",profileError);host.textContent="プロフィール情報を読み込めませんでした。";return;}
  const byId=new Map((profiles||[]).map(profile=>[profile.id,profile]));
  host.innerHTML="";
  ids.forEach(id=>{
   const profile=byId.get(id);
-  if(!profile){const privateCard=document.createElement("div");privateCard.className="my-follow-private";privateCard.textContent="非公開プロフィール";host.append(privateCard);return;}
+  if(!profile)return;
   const card=document.createElement("article");card.className="my-follow-card";
   const toggle=document.createElement("button");toggle.type="button";toggle.className="my-follow-card-button";toggle.setAttribute("aria-expanded","false");
-  if(profile.avatar_url){const img=document.createElement("img");img.src=profile.avatar_url;img.alt="";toggle.append(img);}
-  else{const avatar=document.createElement("span");avatar.className="my-follow-avatar-placeholder";avatar.textContent="V";toggle.append(avatar);}
+  if(profile.is_public===true&&profile.avatar_url){
+   const img=document.createElement("img");img.src=safePostUrl(profile.avatar_url);img.alt="";if(img.src)toggle.append(img);
+  }else{
+   const avatar=document.createElement("span");avatar.className="my-follow-avatar-placeholder";avatar.textContent="V";toggle.append(avatar);
+  }
   const identity=document.createElement("span");identity.style.minWidth="0";
   const name=document.createElement("strong");name.className="my-follow-card-name";name.textContent=profile.username||"COLLECTOR";
-  const place=document.createElement("small");place.className="my-follow-card-place";place.textContent=[profile.city,profile.country].filter(Boolean).join(", ")||"VINYL DIG COLLECTOR";
+  const place=document.createElement("small");place.className="my-follow-card-place";
+  place.textContent=profile.is_public===true?([profile.city,profile.country].filter(Boolean).join(", ")||"VINYL DIG COLLECTOR"):"PRIVATE PROFILE";
   identity.append(name,place);toggle.append(identity);
-  const detail=document.createElement("div");detail.className="my-follow-card-detail";
-  const bio=document.createElement("p");bio.textContent=profile.bio||"自己紹介はまだありません。";bio.style.margin="0 0 9px";
-  const genres=document.createElement("p");const genreLabel=document.createElement("strong");genreLabel.textContent="FAVORITE GENRES";genres.append(genreLabel,document.createElement("br"),document.createTextNode((profile.favorite_genres||[]).join(" · ")||"未登録"));
-  const artists=document.createElement("p");const artistLabel=document.createElement("strong");artistLabel.textContent="FAVORITE ARTISTS";artists.append(artistLabel,document.createElement("br"),document.createTextNode((profile.favorite_artists||[]).join(" · ")||"未登録"));
-  const viewLink=document.createElement("a");viewLink.className="filter";viewLink.href=profileUrl(profile.username);viewLink.textContent="VIEW PROFILE ↗";viewLink.style.display="inline-block";viewLink.style.textDecoration="none";viewLink.style.marginTop="5px";
-  detail.append(bio,genres,artists,viewLink);toggle.addEventListener("click",()=>{const expanded=card.classList.toggle("expanded");toggle.setAttribute("aria-expanded",String(expanded));});
-  card.append(toggle,detail);host.append(card);
+  if(profile.is_public===true){
+   const detail=document.createElement("div");detail.className="my-follow-card-detail";
+   const bio=document.createElement("p");bio.textContent=profile.bio||"自己紹介はまだありません。";bio.style.margin="0 0 9px";
+   const genres=document.createElement("p");const genreLabel=document.createElement("strong");genreLabel.textContent="FAVORITE GENRES";genres.append(genreLabel,document.createElement("br"),document.createTextNode((profile.favorite_genres||[]).join(" · ")||"未登録"));
+   const artists=document.createElement("p");const artistLabel=document.createElement("strong");artistLabel.textContent="FAVORITE ARTISTS";artists.append(artistLabel,document.createElement("br"),document.createTextNode((profile.favorite_artists||[]).join(" · ")||"未登録"));
+   const viewLink=document.createElement("a");viewLink.className="filter";viewLink.href=profileUrl(profile.username);viewLink.textContent="VIEW PROFILE ↗";viewLink.style.display="inline-block";viewLink.style.textDecoration="none";viewLink.style.marginTop="5px";
+   detail.append(bio,genres,artists,viewLink);
+   toggle.addEventListener("click",()=>{const expanded=card.classList.toggle("expanded");toggle.setAttribute("aria-expanded",String(expanded));});
+   card.append(toggle,detail);
+  }else{
+   card.append(toggle);
+  }
+  host.append(card);
  });
- const privateCount=ids.length-(profiles||[]).length;
- if(privateCount>0){const note=document.createElement("p");note.className="my-follow-private";note.textContent="非公開プロフィール "+privateCount+" 件は、公開設定により詳細を表示していません。";host.append(note);}
 }
 async function loadCollectorProfile(){
  const panel=el("profilePanel");panel.style.display=session?"block":"none";
@@ -1117,14 +1133,17 @@ async function loadCommunityPosts(focusPostId=null,feedMode="all"){
  if(!session){panel.style.display="none";list.innerHTML="";return;}
  panel.style.display="block";status.textContent="投稿を読み込み中…";
  let followedIds=null;
- if(feedMode==="following"&&!activeCommunityPostId){
+ if(feedMode==="following"){
   const {data:relations,error:followError}=await db.from("follows").select("following_id").eq("follower_id",session.user.id).eq("status","accepted");
   if(followError){console.error("[COMMUNITY following feed]",followError);status.textContent="FEEDを読み込めませんでした。";list.innerHTML="";return;}
-  followedIds=[...new Set((relations||[]).map(row=>row.following_id))];
+  followedIds=[...new Set((relations||[]).map(row=>row.following_id).filter(id=>id&&id!==session.user.id))];
  }
  let postsQuery=db.from("community_posts").select("id,user_id,body,image_url,visibility,created_at");
- if(followedIds&&followedIds.length)postsQuery=postsQuery.in("user_id",followedIds);
- const postResult=followedIds&&!followedIds.length?{data:[],error:null}:await postsQuery.order("created_at",{ascending:false}).limit(30);
+ if(feedMode==="following"){
+  postsQuery=postsQuery.eq("visibility","public");
+  if(followedIds.length)postsQuery=postsQuery.in("user_id",followedIds);
+ }
+ const postResult=feedMode==="following"&&!followedIds.length?{data:[],error:null}:await postsQuery.order("created_at",{ascending:false}).limit(30);
  const {data:posts,error}=postResult;
  if(error){console.error("[COMMUNITY posts]",error);status.textContent="投稿を読み込めませんでした。";return;}
  let visiblePosts=posts||[];
@@ -1132,7 +1151,7 @@ async function loadCommunityPosts(focusPostId=null,feedMode="all"){
  if(requestedFocusPostId&&!visiblePosts.some(p=>p.id===requestedFocusPostId)){
   const focused=await db.from("community_posts").select("id,user_id,body,image_url,visibility,created_at").eq("id",requestedFocusPostId).maybeSingle();
   if(focused.error)console.error("[COMMUNITY focused post]",focused.error);
-  if(focused.data)visiblePosts=[focused.data,...visiblePosts];
+  if(focused.data&&focused.data.visibility==="public"&&(feedMode!=="following"||followedIds?.includes(focused.data.user_id)))visiblePosts=[focused.data,...visiblePosts];
  }
  const feedPosts=visiblePosts;
  const renderPosts=activeCommunityPostId?feedPosts.filter(p=>p.id===activeCommunityPostId):feedPosts;
