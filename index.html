@@ -302,6 +302,12 @@ main.community-only.profile-only-mode #communityFeed{
 #publicProfileDetail .collector-account-actions .filter{margin:0!important}
 
 
+/* PUBLIC PROFILE: show only the selected collector identity and their public record collection. Hide inbox, notifications, and all community timelines. */
+main.community-only.public-collector-view-mode > :not(#communityProfiles):not(.community-bottom-nav){display:none!important}
+main.community-only.public-collector-view-mode #communityProfiles{display:block!important;margin:0!important;padding:18px 0 100px!important}
+main.community-only.public-collector-view-mode #communityProfiles.collector-detail-open > :not(#publicProfileDetail){display:none!important}
+main.community-only.public-collector-view-mode #communityProfiles #publicProfileDetail{display:block!important}
+
 /* FINAL COLLECTORS VIEW: selected account = identity + MY RECORD COLLECTION only. */
 main.community-only.collectors-only-mode > :not(#communityProfiles):not(.community-bottom-nav){
  display:none!important;
@@ -917,6 +923,7 @@ async function loadPublicCollectorProfiles(){
 
  /* A selected collector page is a single-account view: never load or append other profiles, follow requests, or community posts. */
  if(target){
+  document.querySelector("main.community-only")?.classList.add("public-collector-view-mode");
   section.classList.remove("collector-detail-open");
   const {data,error}=await db.from("profiles").select("id,username,is_public,avatar_url,country,city").eq("username",target).maybeSingle();
   if(error){console.error("[COMMUNITY selected profile]",error);status.textContent="プロフィールを読み込めませんでした。";return;}
@@ -966,7 +973,7 @@ async function loadPublicCollectorProfiles(){
  await loadIncomingFollowRequests();
  status.textContent=(data||[]).length?"公開中のコレクター":"まだ公開プロフィールはありません。プロフィールを登録するとここに表示されます。";
 }
-window.returnToCollectorList=function(){const url=new URL(location.href);url.searchParams.delete("collector");history.pushState({}, "", url.pathname+url.search+url.hash);loadPublicCollectorProfiles().then(()=>window.scrollTo({top:0,behavior:"smooth"}));};
+window.returnToCollectorList=function(){document.querySelector("main.community-only")?.classList.remove("public-collector-view-mode");const url=new URL(location.href);url.searchParams.delete("collector");history.pushState({}, "", url.pathname+url.search+url.hash);loadPublicCollectorProfiles().then(()=>window.scrollTo({top:0,behavior:"smooth"}));};
 renderGenreCheckboxes();
 function safePostUrl(value){
  try{const u=new URL(value);return u.protocol==="https:"?u.href:"";}catch{return "";}
