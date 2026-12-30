@@ -348,6 +348,9 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
  gap:3px!important;
 }
 
+
+/* Mobile profile form: prevent the two-column layout from squeezing the avatar help text. */
+@media(max-width:600px){#profileForm{grid-template-columns:minmax(0,1fr)!important}#profileForm>label,#profileForm>div{min-width:0}#profileAvatarHelp{min-width:0;overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
