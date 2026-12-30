@@ -388,6 +388,7 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
   <h2 style="font:26px Georgia,serif;margin:8px 0 6px">MY PROFILE</h2>
   <p id="profileStatus" style="color:var(--muted);font-size:12px;line-height:1.7;margin:0 0 12px">コレクター情報を登録できます。</p>
   <div id="myCommunityProfileHeader" class="my-community-profile-header" style="display:none"><div id="myCommunityProfileAvatar" class="my-community-profile-avatar"></div><div class="my-community-profile-main"><strong id="myCommunityProfileName">COLLECTOR</strong><div class="my-community-profile-stats"><span><b id="myCommunityPostCount">0</b> POSTS</span><button type="button" class="profile-stat-link" id="followingCountButton" data-follow-list="following"><b id="myFollowingCount">0</b><small>FOLLOWING</small></button><button type="button" class="profile-stat-link" id="followersCountButton" data-follow-list="followers"><b id="myFollowersCount">0</b><small>FOLLOWERS</small></button></div><p id="myCommunityProfileBio"></p></div></div>
+  <section id="followRequests" style="display:none;margin:14px 0;padding:14px;border:1px solid var(--gold);background:var(--panel2);border-radius:3px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px"><div class="detail-label">フォロー申請</div><span id="followRequestCount" style="font-size:11px;color:var(--gold)">0件</span></div><p id="followRequestHint" style="margin:0 0 8px;color:var(--muted);font-size:11px;line-height:1.6">あなたをフォローしたいコレクターからの申請です。</p><div id="followRequestList"></div></section>
   <section id="myFollowList" class="my-follow-list" style="display:none"><div class="my-follow-list-head"><div><div class="detail-label" id="myFollowListEyebrow">VINYL DIG COMMUNITY</div><h3 id="myFollowListTitle">FOLLOWING</h3></div><button type="button" class="filter" id="closeMyFollowList">BACK</button></div><div id="myFollowListItems" class="my-follow-list-items"></div></section>
   <div id="profileSavedActions" style="display:none;gap:8px;flex-wrap:wrap;margin:0 0 16px"><a id="publicProfileView" class="filter" href="#" style="text-decoration:none">VIEW PUBLIC PROFILE ↗</a><button type="button" class="filter" id="editProfile">EDIT PROFILE</button></div>
   <section id="myCommunityPostGridSection" class="profile-posts-section" style="display:none"><div class="detail-label">MY POSTS</div><div id="myCommunityPostGrid" class="profile-post-grid"></div><p id="myCommunityPostGridStatus" class="profile-post-grid-status"></p></section>
@@ -436,7 +437,7 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
  <div class="detail-label">VINYL DIG COMMUNITY</div>
  <h2 style="font:24px Georgia,serif;margin:7px 0">COLLECTOR PROFILES</h2>
  <p id="communityStatus" style="font-size:12px;color:var(--muted);line-height:1.6">世界のレコードコレクターを探す。</p>
- <section id="followRequests" style="display:none;margin:14px 0;padding:12px;border:1px solid var(--gold)"><div class="detail-label">FOLLOW REQUESTS</div><div id="followRequestList"></div></section>
+ 
  <div id="publicProfileDetail" style="display:none;margin:14px 0;padding:14px;border:1px solid var(--gold)"></div>
  <div id="publicProfileList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px"></div>
 </section>
@@ -828,6 +829,7 @@ async function loadCollectorProfile(){
  }
 
  await loadMyFollowStats();
+ await loadIncomingFollowRequests();
  el("profileVisibility").value=data?.is_public?"true":"false";
  const {data:collectionSetting,error:collectionSettingError}=await db.from("collection_visibility").select("is_public").eq("user_id",session.user.id).maybeSingle();
  if(collectionSettingError){console.error("[COLLECTION visibility load]",collectionSettingError);}
@@ -907,17 +909,19 @@ function renderPublicProfileCard(profile,followStatus={},viewerId=null){
  return '<div class="collector-card"><a class="collector-link" href="'+escapeProfileText(profileUrl(profile.username))+'">'+avatar+'<span class="collector-info"><strong>'+name+'</strong><small>'+(place||"VINYL DIG COLLECTOR")+'</small></span></a><span style="display:flex;gap:6px;flex-wrap:wrap">'+follow+message+'</span></div>';
 }
 async function loadIncomingFollowRequests(){
- const panel=el("followRequests"),list=el("followRequestList");
- if(!session){panel.style.display="none";list.innerHTML="";return;}
+ const panel=el("followRequests"),list=el("followRequestList"),count=el("followRequestCount"),hint=el("followRequestHint");
+ if(!session){panel.style.display="none";list.innerHTML="";if(count)count.textContent="0件";return;}
+ panel.style.display="block";list.innerHTML='<p style="font-size:11px;color:var(--muted)">申請を確認中…</p>';
  const {data:requests,error}=await db.from("follows").select("follower_id,created_at").eq("following_id",session.user.id).eq("status","pending").order("created_at",{ascending:false});
- if(error){console.error("[FOLLOW requests]",error);panel.style.display="none";return;}
- if(!requests?.length){panel.style.display="none";list.innerHTML="";return;}
+ if(error){console.error("[FOLLOW requests]",error);list.innerHTML='<p style="font-size:11px;color:var(--muted)">申請を読み込めませんでした。時間をおいて再度お試しください。</p>';if(count)count.textContent="—";return;}
+ if(count)count.textContent=(requests?.length||0)+"件";
+ if(!requests?.length){list.innerHTML='<p style="font-size:12px;color:var(--muted);margin:8px 0 2px">現在、フォロー申請はありません。</p>';if(hint)hint.textContent="新しい申請が届くと、ここに表示されます。";return;}
+ if(hint)hint.textContent="申請者を確認して「承認」または「拒否」を選んでください。";
  const ids=requests.map(row=>row.follower_id);
  const {data:profiles,error:profileError}=await db.from("profiles").select("id,username,city,country").in("id",ids);
- if(profileError){console.error("[FOLLOW request profiles]",profileError);return;}
+ if(profileError){console.error("[FOLLOW request profiles]",profileError);list.innerHTML='<p style="font-size:11px;color:var(--muted)">申請者情報を読み込めませんでした。</p>';return;}
  const byId=new Map((profiles||[]).map(p=>[p.id,p]));
- list.innerHTML=requests.map(row=>{const p=byId.get(row.follower_id);if(!p)return "";const name=escapeProfileText(p.username);const place=[p.city,p.country].filter(Boolean).map(escapeProfileText).join(", ");return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)"><span style="min-width:0"><strong>'+name+'</strong><small style="display:block;color:var(--muted)">'+place+'</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="filter follow-decision" data-action="approve" data-user-id="'+escapeProfileText(p.id)+'">APPROVE</button><button class="filter follow-decision" data-action="reject" data-user-id="'+escapeProfileText(p.id)+'">DECLINE</button></span></div>';}).join("");
- panel.style.display="block";
+ list.innerHTML=requests.map(row=>{const p=byId.get(row.follower_id);if(!p)return "";const name=escapeProfileText(p.username||"COLLECTOR");const place=[p.city,p.country].filter(Boolean).map(escapeProfileText).join(", ");return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)"><span style="min-width:0"><strong>'+name+'</strong><small style="display:block;color:var(--muted)">'+(place||"VINYL DIG COLLECTOR")+'</small></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="filter follow-decision" data-action="approve" data-user-id="'+escapeProfileText(p.id)+'">承認</button><button class="filter follow-decision" data-action="reject" data-user-id="'+escapeProfileText(p.id)+'">拒否</button></span></div>';}).join("");
 }
 let publicCollectorLoadSequence=0;
 async function loadPublicCollectorProfiles(){
