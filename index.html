@@ -370,6 +370,27 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
 #notificationUnread{position:absolute;top:-5px;right:-6px;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border-radius:12px;background:var(--gold);color:#171815;font-size:9px;font-weight:700}
 #notificationList{position:absolute;right:0;top:50px;width:min(320px,calc(100vw - 36px));max-height:60vh;overflow:auto;padding:10px 13px;border:1px solid var(--line);background:var(--panel);box-shadow:0 12px 30px #0008}
 @media(max-width:480px){.community-hero{align-items:flex-start}.community-notification-bell{margin-top:3px}}
+
+/* VINYL DIG COMMUNITY STORIES */
+.my-community-profile-avatar.story-avatar-trigger{appearance:none;padding:0;cursor:pointer;color:var(--gold);background:var(--panel2)}
+.story-avatar-trigger.has-story{border:2px solid var(--gold)!important;padding:3px!important;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--gold)}
+.story-avatar-trigger.story-unseen{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #d7b36f}
+.story-avatar-trigger img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.my-story-controls{display:flex;align-items:center;gap:10px;margin:0 0 14px 106px;min-height:30px}
+#communityStoryStatus{font-size:10px;color:var(--muted)}
+.collector-account-avatar.story-avatar-trigger{display:grid;place-items:center;overflow:hidden;padding:3px;cursor:pointer;background:var(--panel2);color:var(--gold);border-radius:50%;width:64px;height:64px;border:1px solid var(--gold)}
+.collector-account-avatar.story-avatar-trigger img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.community-story-viewer{position:fixed;inset:0;z-index:1000;display:none;background:#080908;color:#f0e8d8;align-items:center;justify-content:center;overflow:hidden}
+.community-story-viewer.open{display:flex}
+.community-story-viewer video{height:100%;width:100%;max-width:520px;object-fit:contain;background:#080908}
+.community-story-progress{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));left:14px;right:14px;height:3px;background:#ffffff55}
+.community-story-progress:after{content:"";display:block;height:100%;width:var(--story-progress,0%);background:#fff;transition:width .15s linear}
+.community-story-close{position:absolute;z-index:5;top:max(24px,calc(env(safe-area-inset-top) + 12px));right:16px;border:0;background:#0007;color:#fff;font-size:30px;line-height:1;padding:4px 10px}
+.community-story-owner{position:absolute;z-index:4;top:max(28px,calc(env(safe-area-inset-top) + 16px));left:16px;color:#fff;font-size:12px;text-shadow:0 1px 5px #000}
+.community-story-zone{position:absolute;z-index:2;top:15%;bottom:0;width:35%;border:0;background:transparent}.community-story-zone.story-prev{left:0}.community-story-zone.story-next{right:0}
+.community-story-delete{position:absolute;z-index:5;bottom:max(24px,env(safe-area-inset-bottom));right:16px;border:1px solid #ffffff77;background:#0008;color:#fff;padding:9px 12px;font-size:10px;letter-spacing:.12em}
+@media(max-width:760px){.my-story-controls{margin-left:91px}.community-story-viewer video{max-width:100%;object-fit:contain}}
+
 </style>
 </head>
 <body>
@@ -387,7 +408,8 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
   <div class="detail-label">VINYL DIG COLLECTOR PROFILE</div>
   <h2 style="font:26px Georgia,serif;margin:8px 0 6px">MY PROFILE</h2>
   <p id="profileStatus" style="color:var(--muted);font-size:12px;line-height:1.7;margin:0 0 12px">コレクター情報を登録できます。</p>
-  <div id="myCommunityProfileHeader" class="my-community-profile-header" style="display:none"><div id="myCommunityProfileAvatar" class="my-community-profile-avatar"></div><div class="my-community-profile-main"><strong id="myCommunityProfileName">COLLECTOR</strong><div class="my-community-profile-stats"><span><b id="myCommunityPostCount">0</b> POSTS</span><button type="button" class="profile-stat-link" id="followingCountButton" data-follow-list="following"><b id="myFollowingCount">0</b><small>FOLLOWING</small></button><button type="button" class="profile-stat-link" id="followersCountButton" data-follow-list="followers"><b id="myFollowersCount">0</b><small>FOLLOWERS</small></button></div><p id="myCommunityProfileBio"></p></div></div>
+  <div id="myCommunityProfileHeader" class="my-community-profile-header" style="display:none"><button type="button" id="myCommunityProfileAvatar" class="my-community-profile-avatar story-avatar-trigger" data-story-owner="true" aria-label="ストーリーズを開く">V</button><div class="my-community-profile-main"><strong id="myCommunityProfileName">COLLECTOR</strong><div class="my-community-profile-stats"><span><b id="myCommunityPostCount">0</b> POSTS</span><button type="button" class="profile-stat-link" id="followingCountButton" data-follow-list="following"><b id="myFollowingCount">0</b><small>FOLLOWING</small></button><button type="button" class="profile-stat-link" id="followersCountButton" data-follow-list="followers"><b id="myFollowersCount">0</b><small>FOLLOWERS</small></button></div><p id="myCommunityProfileBio"></p></div></div>
+  <div id="myStoryControls" class="my-story-controls" style="display:none"><button type="button" class="filter" id="addCommunityStory">＋ ADD STORY</button><span id="communityStoryStatus" aria-live="polite"></span><input id="communityStoryFile" type="file" accept="video/mp4,video/quicktime,video/webm" hidden></div>
   <section id="followRequests" style="display:none;margin:14px 0;padding:14px;border:1px solid var(--gold);background:var(--panel2);border-radius:3px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px"><div class="detail-label">フォロー申請</div><span id="followRequestCount" style="font-size:11px;color:var(--gold)">0件</span></div><p id="followRequestHint" style="margin:0 0 8px;color:var(--muted);font-size:11px;line-height:1.6">あなたをフォローしたいコレクターからの申請です。</p><div id="followRequestList"></div></section>
   <section id="myFollowList" class="my-follow-list" style="display:none"><div class="my-follow-list-head"><div><div class="detail-label" id="myFollowListEyebrow">VINYL DIG COMMUNITY</div><h3 id="myFollowListTitle">FOLLOWING</h3></div><button type="button" class="filter" id="closeMyFollowList">BACK</button></div><div id="myFollowListItems" class="my-follow-list-items"></div></section>
   <div id="profileSavedActions" style="display:none;gap:8px;flex-wrap:wrap;margin:0 0 16px"><a id="publicProfileView" class="filter" href="#" style="text-decoration:none">VIEW PUBLIC PROFILE ↗</a><button type="button" class="filter" id="editProfile">EDIT PROFILE</button></div>
@@ -838,6 +860,8 @@ async function loadCollectorProfile(){
   el("myCommunityProfileName").textContent=username;
   el("myCommunityProfileBio").textContent=[data?.bio||"",[data?.city,data?.country].filter(Boolean).join(", ")].filter(Boolean).join("\\n");
   profileHeader.style.display="flex";
+  const storyControls=el("myStoryControls");if(storyControls)storyControls.style.display=data?"flex":"none";
+  await refreshCommunityStoryAvatar(avatar,session.user.id,username,true);
  }
 
  await loadMyFollowStats();
@@ -963,7 +987,7 @@ async function loadPublicCollectorProfiles(){
    const followLabel=relationStatus==="accepted"?"FOLLOWING":relationStatus==="pending"?"REQUESTED":"FOLLOW";
    profileFollowHtml='<div style="margin:12px 0 4px"><button type="button" class="filter community-follow" data-user-id="'+escapeProfileText(data.id)+'">'+followLabel+'</button></div>';
   }
-  detail.innerHTML='<header class="collector-gallery-header"><div class="collector-account-card">'+accountAvatar+'<div class="collector-account-meta"><h3>'+escapeProfileText(data.username)+'</h3>'+(accountPlace?'<p>'+accountPlace+'</p>':'')+'</div></div></header>'+profileFollowHtml+'<section class="public-profile-taste" style="margin:16px 0 18px;padding:14px 0;border-bottom:1px solid var(--line)"><div style="margin-bottom:12px"><div class="detail-label" style="margin-bottom:6px">FAVORITE GENRES</div><p style="margin:0;color:var(--muted);font-size:13px;line-height:1.8">' + ((data.favorite_genres||[]).length?(data.favorite_genres||[]).map(escapeProfileText).join(" · "):"未登録") + '</p></div><div><div class="detail-label" style="margin-bottom:6px">FAVORITE ARTISTS</div><p style="margin:0;color:var(--muted);font-size:13px;line-height:1.8">' + ((data.favorite_artists||[]).length?(data.favorite_artists||[]).map(escapeProfileText).join(" · "):"未登録") + '</p></div></section>';
+  detail.innerHTML='<header class="collector-gallery-header"><div class="collector-account-card"><button type="button" class="collector-account-avatar story-avatar-trigger" data-story-user-id="'+escapeProfileText(data.id)+'" data-story-username="'+escapeProfileText(data.username)+'" data-story-owner="'+(session.user.id===data.id?"true":"false")+'" aria-label="ストーリーズを開く">'+accountAvatar+'</button><div class="collector-account-meta"><h3>'+escapeProfileText(data.username)+'</h3>'+(accountPlace?'<p>'+accountPlace+'</p>':'')+'</div></div></header>'+profileFollowHtml+'<section class="public-profile-taste" style="margin:16px 0 18px;padding:14px 0;border-bottom:1px solid var(--line)"><div style="margin-bottom:12px"><div class="detail-label" style="margin-bottom:6px">FAVORITE GENRES</div><p style="margin:0;color:var(--muted);font-size:13px;line-height:1.8">' + ((data.favorite_genres||[]).length?(data.favorite_genres||[]).map(escapeProfileText).join(" · "):"未登録") + '</p></div><div><div class="detail-label" style="margin-bottom:6px">FAVORITE ARTISTS</div><p style="margin:0;color:var(--muted);font-size:13px;line-height:1.8">' + ((data.favorite_artists||[]).length?(data.favorite_artists||[]).map(escapeProfileText).join(" · "):"未登録") + '</p></div></section>';
   let collectionHtml='<section style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><div class="detail-label" style="margin-bottom:5px">MY RECORD COLLECTION</div><p style="color:var(--muted);font-size:12px">このコレクターはコレクションを公開していません。</p></section>';
   const {data:visibility,error:visibilityError}=await db.from("collection_visibility").select("is_public").eq("user_id",data.id).maybeSingle();
   if(visibilityError)console.error("[PUBLIC COLLECTION visibility]",visibilityError);
@@ -987,6 +1011,7 @@ async function loadPublicCollectorProfiles(){
   if(loadSequence!==publicCollectorLoadSequence)return;
   detail.insertAdjacentHTML("beforeend",collectionHtml.replace("<section ", '<section id="publicCollectionSection" '));
   detail.style.display="block";
+  const publicStoryAvatar=detail.querySelector(".story-avatar-trigger");if(publicStoryAvatar)await refreshCommunityStoryAvatar(publicStoryAvatar,data.id,data.username,session.user.id===data.id);
   section.classList.add("collector-detail-open");
   /* Hide the site-wide community feed, notifications, and DM inbox in a selected profile view. */
   el("communityFeed").style.display="none";
@@ -1011,6 +1036,77 @@ renderGenreCheckboxes();
 function safePostUrl(value){
  try{const u=new URL(value);return u.protocol==="https:"?u.href:"";}catch{return "";}
 }
+
+
+/* VINYL DIG COMMUNITY STORIES — 60-second videos, 24-hour lifetime */
+const COMMUNITY_STORY_BUCKET="community-stories",COMMUNITY_STORY_MAX_BYTES=100*1024*1024;
+let activeCommunityStories=[],activeCommunityStoryIndex=0,activeCommunityStoryOwnerId=null,activeCommunityStoryOwnerName="",communityStoryLoadSequence=0;
+async function loadCommunityStories(userId){
+ if(!session||!userId)return [];
+ const {data,error}=await db.from("community_stories").select("id,user_id,video_path,created_at,expires_at").eq("user_id",userId).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true});
+ if(error){console.error("[COMMUNITY stories]",error);return [];}
+ const rows=[];for(const story of(data||[])){const {data:signed,error:signedError}=await db.storage.from(COMMUNITY_STORY_BUCKET).createSignedUrl(story.video_path,300);if(signedError)console.error("[COMMUNITY story signed URL]",signedError);else if(signed?.signedUrl)rows.push({...story,signedUrl:signed.signedUrl});}
+ return rows;
+}
+async function refreshCommunityStoryAvatar(node,userId,username,isOwner=false){
+ if(!node||!userId||!session)return;
+ node.dataset.storyUserId=userId;node.dataset.storyUsername=username||"COLLECTOR";node.dataset.storyOwner=isOwner?"true":"false";
+ const stories=await loadCommunityStories(userId);node.classList.toggle("has-story",stories.length>0);
+ if(stories.length&&session.user.id!==userId){const ids=stories.map(x=>x.id);const {data:views,error}=await db.from("community_story_views").select("story_id").eq("viewer_id",session.user.id).in("story_id",ids);if(error)console.error("[COMMUNITY story views]",error);const seen=new Set((views||[]).map(x=>x.story_id));node.classList.toggle("story-unseen",stories.some(x=>!seen.has(x.id)));}
+ else node.classList.toggle("story-unseen",stories.length>0);
+ node.setAttribute("aria-label",stories.length?"ストーリーズを再生":"ストーリーズを追加");return stories.length;
+}
+function validateCommunityStoryDuration(file){
+ return new Promise((resolve,reject)=>{const v=document.createElement("video"),url=URL.createObjectURL(file);v.preload="metadata";v.onloadedmetadata=()=>{const d=v.duration;URL.revokeObjectURL(url);if(!Number.isFinite(d))reject(new Error("動画の長さを確認できません。"));else if(d>60.25)reject(new Error("動画は60秒以内にしてください。"));else resolve(d);};v.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("動画ファイルを読み込めません。"));};v.src=url;});
+}
+async function uploadCommunityStoryVideo(file,path,onProgress){
+ const {data:{session:activeSession}}=await db.auth.getSession();if(!activeSession?.access_token)throw new Error("ログイン状態を確認できません。");
+ const tusClient=await ensureTusClient();await new Promise((resolve,reject)=>{const upload=new tusClient.Upload(file,{endpoint:"https://jogisbfsyjeqxduaebhy.storage.supabase.co/storage/v1/upload/resumable",retryDelays:[0,3000,5000,10000,20000],headers:{authorization:"Bearer "+activeSession.access_token,apikey:SUPABASE_PUBLISHABLE_KEY},uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,chunkSize:6*1024*1024,metadata:{bucketName:COMMUNITY_STORY_BUCKET,objectName:path,contentType:file.type,cacheControl:"300"},onError:reject,onProgress:(u,t)=>onProgress(Math.round(u/t*100)),onSuccess:resolve});upload.findPreviousUploads().then(p=>{if(p.length)upload.resumeFromPreviousUpload(p[0]);upload.start();}).catch(reject);});
+}
+async function openCommunityStoryViewer(userId,username,isOwner=false){
+ if(!session)return;const seq=++communityStoryLoadSequence,stories=await loadCommunityStories(userId);if(seq!==communityStoryLoadSequence)return;
+ if(!stories.length){if(isOwner)el("communityStoryFile")?.click();else showNotice("公開中のストーリーズはありません。");return;}
+ activeCommunityStories=stories;activeCommunityStoryIndex=0;activeCommunityStoryOwnerId=userId;activeCommunityStoryOwnerName=username||"COLLECTOR";
+ const viewer=el("communityStoryViewer");viewer.classList.add("open");viewer.setAttribute("aria-hidden","false");await showCommunityStoryAt(0,isOwner);
+}
+async function showCommunityStoryAt(index,isOwner=false){
+ const video=el("communityStoryVideo");if(index<0||index>=activeCommunityStories.length){closeCommunityStoryViewer();return;}
+ activeCommunityStoryIndex=index;const story=activeCommunityStories[index];
+ el("communityStoryOwner").textContent=activeCommunityStoryOwnerName+" · "+new Date(story.created_at).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
+ el("communityStoryProgress").style.setProperty("--story-progress","0%");el("communityStoryDelete").style.display=isOwner?"block":"none";
+ video.pause();video.src=story.signedUrl;video.currentTime=0;video.onended=()=>showCommunityStoryAt(activeCommunityStoryIndex+1,isOwner);video.ontimeupdate=()=>{if(video.duration>0)el("communityStoryProgress").style.setProperty("--story-progress",Math.min(100,video.currentTime/video.duration*100)+"%");};
+ try{await video.play();}catch(error){console.warn("[COMMUNITY story autoplay]",error);}
+ if(!isOwner&&story.user_id!==session.user.id){const {error}=await db.from("community_story_views").insert({story_id:story.id,viewer_id:session.user.id},{onConflict:"story_id,viewer_id",ignoreDuplicates:true});if(error)console.error("[COMMUNITY story mark viewed]",error);}
+}
+function closeCommunityStoryViewer(){const viewer=el("communityStoryViewer"),video=el("communityStoryVideo");if(video){video.pause();video.removeAttribute("src");video.load();}viewer?.classList.remove("open");viewer?.setAttribute("aria-hidden","true");activeCommunityStories=[];activeCommunityStoryIndex=0;activeCommunityStoryOwnerId=null;}
+async function deleteCurrentCommunityStory(){
+ const story=activeCommunityStories[activeCommunityStoryIndex];if(!story||!session||story.user_id!==session.user.id)return;
+ const button=el("communityStoryDelete");button.disabled=true;button.textContent="DELETING…";
+ try{const {error:removeError}=await db.storage.from(COMMUNITY_STORY_BUCKET).remove([story.video_path]);if(removeError)throw removeError;const {error}=await db.from("community_stories").delete().eq("id",story.id).eq("user_id",session.user.id);if(error)throw error;
+ activeCommunityStories.splice(activeCommunityStoryIndex,1);if(!activeCommunityStories.length){closeCommunityStoryViewer();await refreshCommunityStoryAvatar(el("myCommunityProfileAvatar"),session.user.id,el("myCommunityProfileName").textContent,true);}else await showCommunityStoryAt(Math.min(activeCommunityStoryIndex,activeCommunityStories.length-1),true);showNotice("ストーリーズを削除しました。");
+ }catch(error){console.error("[COMMUNITY story delete]",error);showNotice("削除できませんでした: "+(error.message||""));button.disabled=false;button.textContent="DELETE STORY";}
+}
+async function publishCommunityStory(file){
+ if(!session||!file)return;const status=el("communityStoryStatus"),button=el("addCommunityStory");
+ if(!["video/mp4","video/quicktime","video/webm"].includes(file.type)){showNotice("MP4・MOV・WebM形式の動画を選んでください。");return;}
+ if(file.size>COMMUNITY_STORY_MAX_BYTES){showNotice("動画は100MB以内にしてください。");return;}
+ button.disabled=true;button.textContent="UPLOADING…";let path=null,uploaded=false;
+ try{await validateCommunityStoryDuration(file);const ext=file.type==="video/quicktime"?"mov":file.type==="video/webm"?"webm":"mp4";path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
+ await uploadCommunityStoryVideo(file,path,p=>{status.textContent="アップロード中 "+p+"%";});uploaded=true;
+ const {error}=await db.from("community_stories").insert({user_id:session.user.id,video_path:path});if(error)throw error;
+ status.textContent="24時間公開されます。";await refreshCommunityStoryAvatar(el("myCommunityProfileAvatar"),session.user.id,el("myCommunityProfileName").textContent,true);await openCommunityStoryViewer(session.user.id,el("myCommunityProfileName").textContent,true);trackEvent("community_story_published");
+ }catch(error){console.error("[COMMUNITY story publish]",error);if(uploaded&&path)await db.storage.from(COMMUNITY_STORY_BUCKET).remove([path]);showNotice(error?.message||"ストーリーズを公開できませんでした。");status.textContent="";}
+ finally{button.disabled=false;button.textContent="＋ ADD STORY";el("communityStoryFile").value="";}
+}
+el("addCommunityStory")?.addEventListener("click",()=>el("communityStoryFile")?.click());
+el("communityStoryFile")?.addEventListener("change",event=>{const f=event.target.files?.[0];if(f)publishCommunityStory(f);});
+el("myCommunityProfileAvatar")?.addEventListener("click",()=>openCommunityStoryViewer(session?.user?.id,el("myCommunityProfileName")?.textContent,true));
+el("communityStoryClose")?.addEventListener("click",closeCommunityStoryViewer);
+el("communityStoryNext")?.addEventListener("click",()=>showCommunityStoryAt(activeCommunityStoryIndex+1,activeCommunityStoryOwnerId===session?.user?.id));
+el("communityStoryPrev")?.addEventListener("click",()=>showCommunityStoryAt(activeCommunityStoryIndex-1,activeCommunityStoryOwnerId===session?.user?.id));
+el("communityStoryDelete")?.addEventListener("click",deleteCurrentCommunityStory);
+document.addEventListener("keydown",event=>{if(!el("communityStoryViewer")?.classList.contains("open"))return;if(event.key==="Escape")closeCommunityStoryViewer();if(event.key==="ArrowRight")el("communityStoryNext").click();if(event.key==="ArrowLeft")el("communityStoryPrev").click();});
+document.addEventListener("click",event=>{const t=event.target.closest(".story-avatar-trigger[data-story-user-id]");if(!t||t.id==="myCommunityProfileAvatar")return;event.preventDefault();event.stopPropagation();openCommunityStoryViewer(t.dataset.storyUserId,t.dataset.storyUsername,t.dataset.storyOwner==="true");});
 
 async function buildCommunityPostGrid(posts,ownerView=false){
  const rows=posts||[],items=[];
@@ -1688,4 +1784,5 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
  }
 })();
 </script>
+<div id="communityStoryViewer" class="community-story-viewer" aria-hidden="true"><div class="community-story-progress" id="communityStoryProgress"></div><button type="button" class="community-story-close" id="communityStoryClose" aria-label="閉じる">×</button><div class="community-story-owner" id="communityStoryOwner"></div><video id="communityStoryVideo" playsinline autoplay preload="metadata"></video><button type="button" class="community-story-zone story-prev" id="communityStoryPrev" aria-label="前へ"></button><button type="button" class="community-story-zone story-next" id="communityStoryNext" aria-label="次へ"></button><button type="button" class="community-story-delete" id="communityStoryDelete" style="display:none">DELETE STORY</button></div>
 </body></html>
