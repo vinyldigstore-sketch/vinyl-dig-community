@@ -701,7 +701,7 @@ function renderFavoriteArtistDropdown(){
   const label=document.createElement("label");label.dataset.artist=option.value.toLowerCase();
   label.style.cssText="display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:7px;color:var(--ink);font-size:12px;cursor:pointer";
   const input=document.createElement("input");input.type="checkbox";input.value=option.value;input.checked=current.has(favoriteArtistKey(option.value));input.style.cssText="accent-color:var(--gold);width:19px;height:19px;flex:0 0 auto";
-  input.addEventListener("change",()=>{if(input.checked){draftFavoriteArtists.add(option.value);}else{for(const value of Array.from(draftFavoriteArtists))if(favoriteArtistKey(value)===favoriteArtistKey(option.value))draftFavoriteArtists.delete(value);}});
+  input.addEventListener("change",()=>{if(input.checked)draftFavoriteArtists.add(favoriteArtistKey(option.value));else draftFavoriteArtists.delete(favoriteArtistKey(option.value));});
   const name=document.createElement("span");name.textContent=option.textContent;label.append(input,name);host.appendChild(label);
  });
  updateArtistSummary();
