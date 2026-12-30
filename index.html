@@ -885,7 +885,7 @@ async function loadCollectorProfile(){
   const avatar=el("myCommunityProfileAvatar"),username=data?.username||"COLLECTOR";
   const avatarUrl=safePostUrl(data?.avatar_url||"");avatar.innerHTML=avatarUrl?'<img src="'+escapeProfileText(avatarUrl)+'" alt="">':"V";
   el("myCommunityProfileName").textContent=username;
-  el("myCommunityProfileBio").textContent=[data?.bio||"",[data?.city,data?.country].filter(Boolean).join(", ")].filter(Boolean).join("\\n");
+  const ownBio=el("myCommunityProfileBio");ownBio.textContent=[String(data?.bio||"").replace(/\\\\n/g,"\n").replace(/\\n/g,"\n"),[data?.city,data?.country].filter(Boolean).join(", ")].filter(Boolean).join("\n");ownBio.style.whiteSpace="pre-line";
   const ownWebsite=el("myCommunityProfileWebsite");
   if(ownWebsite){const url=String(data?.website_url||"").trim();ownWebsite.style.display=url?"inline-block":"none";if(url){ownWebsite.href=url;ownWebsite.textContent=url.replace(/^https:\/\//i,"")+" ↗";}}
   profileHeader.style.display="flex";
