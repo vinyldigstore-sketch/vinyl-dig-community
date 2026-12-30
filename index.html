@@ -237,6 +237,7 @@ main.community-only.profile-only-mode #communityFeed{
 .dm-bubble.mine{align-self:flex-end;background:#776447;color:#fff;border-bottom-right-radius:5px}
 .dm-bubble.theirs{align-self:flex-start;background:var(--panel2);border-bottom-left-radius:5px}
 .dm-bubble time{display:block;margin-top:4px;font-size:8px;opacity:.7;text-align:right}
+.dm-bubble a{color:inherit;text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:3px;overflow-wrap:anywhere}.dm-bubble a:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
 .dm-send-form{display:flex;align-items:flex-end;gap:9px;padding:10px 0;border-top:1px solid var(--line)}
 .dm-send-form textarea{flex:1;min-height:42px;max-height:110px;resize:vertical;border:1px solid var(--line);border-radius:22px;padding:11px 15px;background:var(--panel);color:var(--ink);font:13px/1.5 inherit}
 .dm-send-form button{width:42px;height:42px;border:0;border-radius:50%;background:var(--gold);color:#171815;font-size:18px}
@@ -498,7 +499,7 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
   <div id="dmThread" class="dm-thread" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
    <div class="dm-thread-header"><button type="button" class="dm-back" id="dmBack">‹</button><div id="dmThreadAvatar" class="dm-avatar">V</div><strong id="dmThreadTitle"></strong></div>
    <div id="dmMessages" class="dm-messages"></div>
-   <form id="dmSendForm" class="dm-send-form"><textarea id="dmBody" maxlength="2000" required placeholder="メッセージを入力…"></textarea><button type="submit" id="dmSendButton">➤</button></form>
+   <form id="dmSendForm" class="dm-send-form"><textarea id="dmBody" maxlength="2000" required placeholder="メッセージ・写真や動画のURLを入力…"></textarea><button type="submit" id="dmSendButton">➤</button></form>
   </div>
   <div id="dmNewMessagePanel" class="dm-new-panel" style="display:none"><div class="dm-new-head"><strong>新しいメッセージ</strong><button type="button" id="dmNewBack" class="dm-back">‹ 戻る</button></div><p>承認済みフォローのコレクターから選択できます。</p><div id="dmNewPeople"></div></div>
  </section>
@@ -1294,6 +1295,21 @@ async function stopDmRealtime(){
  if(dmRealtimeChannel&&db){await db.removeChannel(dmRealtimeChannel);dmRealtimeChannel=null;}
 }
 
+function renderDmMessageBody(value){
+ const text=String(value||""),pattern=/https?:\/\/[^\s<>"']+/gi;
+ let html="",last=0,match;
+ while((match=pattern.exec(text))){
+  let raw=match[0],urlText=raw;
+  while(/[.,!?;:、。）」』】]$/.test(urlText))urlText=urlText.slice(0,-1);
+  let href="";
+  try{const parsed=new URL(urlText);if(parsed.protocol==="https:"||parsed.protocol==="http:")href=parsed.href;}catch(_){}
+  html+=escapeProfileText(text.slice(last,match.index));
+  if(href)html+='<a href="'+escapeProfileText(href)+'" target="_blank" rel="noopener noreferrer">'+escapeProfileText(urlText)+'</a>'+escapeProfileText(raw.slice(urlText.length));
+  else html+=escapeProfileText(raw);
+  last=match.index+raw.length;
+ }
+ return html+escapeProfileText(text.slice(last));
+}
 async function loadDirectMessages(){
  if(!session)return;
  const {data:messages,error}=await db.from("direct_messages").select("id,sender_id,recipient_id,body,created_at,read_at").or("sender_id.eq."+session.user.id+",recipient_id.eq."+session.user.id).order("created_at",{ascending:false}).limit(100);
@@ -1320,7 +1336,7 @@ async function openDirectMessage(partnerId,partnerName){
  if(error){console.error("[DM thread]",error);box.textContent="会話を読み込めませんでした。";return;}
  const unread=(data||[]).filter(m=>m.recipient_id===session.user.id&&!m.read_at).map(m=>m.id);
  if(unread.length){const upd=await db.from("direct_messages").update({read_at:new Date().toISOString()}).in("id",unread);if(upd.error)console.error("[DM mark read]",upd.error);}
- box.innerHTML=(data||[]).length?(data||[]).map(m=>'<div class="dm-bubble '+(m.sender_id===session.user.id?'mine':'theirs')+'"><div>'+escapeProfileText(m.body)+'</div><time>'+new Date(m.created_at).toLocaleString("ja-JP",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})+'</time></div>').join(""):'<p style="font-size:12px;color:var(--muted)">このコレクターとの最初のメッセージを送ってみましょう。</p>';
+ box.innerHTML=(data||[]).length?(data||[]).map(m=>'<div class="dm-bubble '+(m.sender_id===session.user.id?'mine':'theirs')+'"><div>'+renderDmMessageBody(m.body)+'</div><time>'+new Date(m.created_at).toLocaleString("ja-JP",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})+'</time></div>').join(""):'<p style="font-size:12px;color:var(--muted)">このコレクターとの最初のメッセージを送ってみましょう。</p>';
  box.scrollTop=box.scrollHeight;await loadDirectMessages();
 }
 
