@@ -1454,6 +1454,11 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
   }
   window.scrollTo({top:0,behavior:'smooth'});
  },true);
+ /* Open the Community on MY PROFILE by default. Keep direct collector links intact. */
+ if(!new URLSearchParams(window.location.search).has('collector')){
+  const profileTab=shell.querySelector('[data-community-nav="profile"]');
+  if(profileTab)profileTab.click();
+ }
 })();
 </script>
 </body></html>
