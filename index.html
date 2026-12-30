@@ -721,8 +721,8 @@ async function loadFavoriteArtistOptions(){
  renderFavoriteArtistDropdown();
  return true;
 }
-el("profileArtistDropdown")?.addEventListener("toggle",()=>{if(el("profileArtistDropdown").open){draftFavoriteArtists=new Set(Array.from(el("profileArtists").selectedOptions).map(o=>o.value));el("profileArtistChoices").querySelectorAll('input[type="checkbox"]').forEach(input=>input.checked=draftFavoriteArtists.has(input.value));}});
-el("profileArtistApply")?.addEventListener("click",()=>{const select=el("profileArtists");Array.from(select.options).forEach(option=>{option.selected=draftFavoriteArtists.has(option.value);});updateArtistSummary();el("profileArtistDropdown").open=false;});
+el("profileArtistDropdown")?.addEventListener("toggle",()=>{if(el("profileArtistDropdown").open){draftFavoriteArtists=new Set(normalizeFavoriteArtistNames(Array.from(el("profileArtists").selectedOptions).map(o=>o.value)).map(favoriteArtistKey));el("profileArtistChoices").querySelectorAll('input[type="checkbox"]').forEach(input=>input.checked=draftFavoriteArtists.has(favoriteArtistKey(input.value)));}});
+el("profileArtistApply")?.addEventListener("click",()=>{const select=el("profileArtists");Array.from(select.options).forEach(option=>{option.selected=draftFavoriteArtists.has(favoriteArtistKey(option.value));});updateArtistSummary();el("profileArtistDropdown").open=false;});
 el("profileArtistSearch")?.addEventListener("input",event=>{const q=event.target.value.trim().toLowerCase();el("profileArtistChoices").querySelectorAll("label").forEach(label=>{label.style.display=label.dataset.artist.includes(q)?"flex":"none";});});
 async function loadMyFollowStats(){
  if(!session)return;
