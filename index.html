@@ -934,12 +934,12 @@ async function loadPublicCollectorProfiles(){
   shell?.classList.add("public-collector-view-mode");
   ["communityFeed","directMessages","communityNotifications","profilePanel","authPanel"].forEach(id=>{const node=el(id);if(node)node.style.setProperty("display","none","important");});
   section.classList.remove("collector-detail-open");
-  const {data,error}=await db.from("profiles").select("id,username,is_public,avatar_url,country,city").eq("username",target).maybeSingle();
+  const {data,error}=await db.from("profiles").select("id,username,is_public,avatar_url,country,city,favorite_genres,favorite_artists").eq("username",target).maybeSingle();
   if(error){console.error("[COMMUNITY selected profile]",error);status.textContent="プロフィールを読み込めませんでした。";return;}
   if(!data||!data.is_public){status.textContent="このコレクタープロフィールは公開されていません。";return;}
   const accountAvatar=data.avatar_url?'<img src="'+escapeProfileText(data.avatar_url)+'" alt="" class="collector-account-avatar">':'<span class="collector-account-avatar collector-avatar-placeholder">V</span>';
   const accountPlace=[data.city,data.country].filter(Boolean).map(escapeProfileText).join(", ");
-  detail.innerHTML='<header class="collector-gallery-header"><div class="collector-account-card">'+accountAvatar+'<div class="collector-account-meta"><h3>'+escapeProfileText(data.username)+'</h3>'+(accountPlace?'<p>'+accountPlace+'</p>':'')+'</div></div></header>';
+  detail.innerHTML='<header class="collector-gallery-header"><div class="collector-account-card">'+accountAvatar+'<div class="collector-account-meta"><h3>'+escapeProfileText(data.username)+'</h3>'+(accountPlace?'<p>'+accountPlace+'</p>':'')+'</div></div></header>'+'<section class="public-profile-taste" style="margin:16px 0 18px;padding:14px 0;border-bottom:1px solid var(--line)"><div style="margin-bottom:12px"><div class="detail-label" style="margin-bottom:6px">FAVORITE GENRES</div><p style="margin:0;color:var(--muted);font-size:13px;line-height:1.8">' + ((data.favorite_genres||[]).length?(data.favorite_genres||[]).map(escapeProfileText).join(" · "):"未登録") + '</p></div><div><div class="detail-label" style="margin-bottom:6px">FAVORITE ARTISTS</div><p style="margin:0;color:var(--muted);font-size:13px;line-height:1.8">' + ((data.favorite_artists||[]).length?(data.favorite_artists||[]).map(escapeProfileText).join(" · "):"未登録") + '</p></div></section>';
   let collectionHtml='<section style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><div class="detail-label" style="margin-bottom:5px">MY RECORD COLLECTION</div><p style="color:var(--muted);font-size:12px">このコレクターはコレクションを公開していません。</p></section>';
   const {data:visibility,error:visibilityError}=await db.from("collection_visibility").select("is_public").eq("user_id",data.id).maybeSingle();
   if(visibilityError)console.error("[PUBLIC COLLECTION visibility]",visibilityError);
