@@ -348,11 +348,20 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
  gap:3px!important;
 }
 
+
+/* Notification bell in the COMMUNITY masthead; notification data/actions remain unchanged. */
+.community-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;position:relative}
+.community-hero-copy{min-width:0}
+.community-notification-bell{position:relative;flex:0 0 auto;z-index:8}
+#notificationToggle{width:42px;height:42px;display:flex;align-items:center;justify-content:center;gap:3px;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--ink);padding:0;font-size:20px;letter-spacing:0}
+#notificationUnread{position:absolute;top:-5px;right:-6px;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border-radius:12px;background:var(--gold);color:#171815;font-size:9px;font-weight:700}
+#notificationList{position:absolute;right:0;top:50px;width:min(320px,calc(100vw - 36px));max-height:60vh;overflow:auto;padding:10px 13px;border:1px solid var(--line);background:var(--panel);box-shadow:0 12px 30px #0008}
+@media(max-width:480px){.community-hero{align-items:flex-start}.community-notification-bell{margin-top:3px}}
 </style>
 </head>
 <body>
 <main class="shell community-only"><nav class="community-bottom-nav" aria-label="Community navigation"><a href="#communityFeed" data-community-nav="home"><span>⌂</span>HOME</a><a href="#communityProfiles" data-community-nav="collectors"><span>◎</span>COLLECTORS</a><a href="#communityComposerDetails" data-community-nav="post"><span>＋</span>POST</a><a href="#communityFeed" data-community-nav="feed"><span>▤</span>FEED</a><a href="#directMessages" data-community-nav="dm"><span>✉</span>DM</a><a href="#profilePanel" data-community-nav="profile"><span>◉</span>PROFILE</a></nav>
-<section class="hero community-hero" id="communityTop"><div class="eyebrow">VINYL DIG · THE ART OF DISCOVERY</div><h1>COMMUNITY</h1><div class="sub">CONNECT · SHARE · DISCOVER</div></section>
+<section class="hero community-hero" id="communityTop"><div class="community-hero-copy"><div class="eyebrow">VINYL DIG · THE ART OF DISCOVERY</div><h1>COMMUNITY</h1><div class="sub">CONNECT · SHARE · DISCOVER</div></div></div></section>
 <div id="authPanel" class="auth-panel" style="margin:24px 0 28px;padding:18px;border:1px solid var(--gold);background:var(--panel)"><div class="detail-label">VINYL DIG MEMBER ACCESS</div><p id="authMessage" style="color:var(--muted);font-size:12px;line-height:1.7"></p><div id="authFields" style="display:flex;gap:8px;flex-wrap:wrap"><input class="search" id="authEmail" type="email" autocomplete="email" placeholder="メールアドレス"><input class="search" id="authPassword" type="password" autocomplete="current-password" placeholder="パスワード"><button type="button" class="filter active" id="signIn" onclick="window.runAuthAction && window.runAuthAction('signin')">ログイン</button><a class="filter" id="communitySignUpLink" href="https://vinyldigstore.com/my-dj-room/" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">新規登録 ↗</a></div><button class="filter" id="signOut" style="display:none;margin-top:10px">ログアウト</button></div>
 <section class="hero"><div class="eyebrow">YOUR PERSONAL VINYL ARCHIVE</div><h1>MY RECORD COLLECTION</h1><div class="sub">COLLECT · DISCOVER · PLAY</div>
 
