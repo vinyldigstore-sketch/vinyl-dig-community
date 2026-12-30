@@ -1042,7 +1042,7 @@ async function loadDirectMessages(){
  if(!session)return;
  const {data:messages,error}=await db.from("direct_messages").select("id,sender_id,recipient_id,body,created_at,read_at").or("sender_id.eq."+session.user.id+",recipient_id.eq."+session.user.id).order("created_at",{ascending:false}).limit(100);
  if(error){console.error("[DM inbox]",error);el("dmConversationList").innerHTML='<p style="font-size:12px;color:var(--muted)">メッセージを読み込めませんでした。</p>';return;}
- const unread=(messages||[]).filter(m=>m.recipient_id===session.user.id&&!m.read_at).length;el("dmUnread").textContent=unread?" "+unread+" NEW":" 0";
+ const unread=(messages||[]).filter(m=>m.recipient_id===session.user.id&&!m.read_at).length;const unreadBadge=el("dmUnread");if(unreadBadge)unreadBadge.textContent=unread?" "+unread+" NEW":" 0";
  const latest=new Map();(messages||[]).forEach(m=>{const partner=m.sender_id===session.user.id?m.recipient_id:m.sender_id;if(!latest.has(partner))latest.set(partner,m);});
  const ids=[...latest.keys()];let profiles=[];
  if(ids.length){const p=await db.from("profiles").select("id,username,avatar_url").in("id",ids);if(p.error)console.error("[DM profiles]",p.error);profiles=p.data||[];}
