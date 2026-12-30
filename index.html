@@ -1338,7 +1338,7 @@ async function openDirectMessage(partnerId,partnerName){
  el("dmThreadTitle").textContent=activeDmPartnerName;el("dmThread").style.display="block";el("dmConversationList").style.display="none";el("dmPeopleStrip").style.display="none";el("dmSearch").parentElement.style.display="none";el("dmTabs").style.display="none";const av=el("dmThreadAvatar");av.textContent=(activeDmPartnerName||"V").slice(0,1).toUpperCase();const pr=await db.from("profiles").select("avatar_url").eq("id",partnerId).maybeSingle();const au=safePostUrl(pr.data?.avatar_url||"");if(au)av.innerHTML='<img src="'+escapeProfileText(au)+'" alt="">';
  const box=el("dmMessages");box.innerHTML='<p style="font-size:12px;color:var(--muted)">読み込み中…</p>';
  const filter="and(sender_id.eq."+session.user.id+",recipient_id.eq."+partnerId+"),and(sender_id.eq."+partnerId+",recipient_id.eq."+session.user.id+")";
- const {data,error}=await db.from("direct_messages").select("id,sender_id,recipient_id,body,created_at,read_at").or(filter).order("created_at",{ascending:true}).limit(200);
+ const {data,error}=await db.from("direct_messages").select("id,sender_id,recipient_id,body,attachment_path,attachment_type,created_at,read_at").or(filter).order("created_at",{ascending:true}).limit(200);
  if(error){console.error("[DM thread]",error);box.textContent="会話を読み込めませんでした。";return;}
  for(const m of(data||[])){if(m.attachment_path){const signed=await db.storage.from("community-dm-media").createSignedUrl(m.attachment_path,3600);if(!signed.error)m.mediaUrl=signed.data?.signedUrl||"";else console.error("[DM attachment URL]",signed.error);}}
  const unread=(data||[]).filter(m=>m.recipient_id===session.user.id&&!m.read_at).map(m=>m.id);
