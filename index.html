@@ -1076,7 +1076,7 @@ async function showCommunityStoryAt(index,isOwner=false){
  el("communityStoryProgress").style.setProperty("--story-progress","0%");el("communityStoryDelete").style.display=isOwner?"block":"none";
  video.pause();video.src=story.signedUrl;video.currentTime=0;video.onended=()=>showCommunityStoryAt(activeCommunityStoryIndex+1,isOwner);video.ontimeupdate=()=>{if(video.duration>0)el("communityStoryProgress").style.setProperty("--story-progress",Math.min(100,video.currentTime/video.duration*100)+"%");};
  try{await video.play();}catch(error){console.warn("[COMMUNITY story autoplay]",error);}
- if(!isOwner&&story.user_id!==session.user.id){const {error}=await db.from("community_story_views").insert({story_id:story.id,viewer_id:session.user.id},{onConflict:"story_id,viewer_id",ignoreDuplicates:true});if(error)console.error("[COMMUNITY story mark viewed]",error);}
+ if(!isOwner&&story.user_id!==session.user.id){const {error}=await db.from("community_story_views").insert({story_id:story.id,viewer_id:session.user.id});if(error&&error.code!=="23505")console.error("[COMMUNITY story mark viewed]",error);}
 }
 function closeCommunityStoryViewer(){const viewer=el("communityStoryViewer"),video=el("communityStoryVideo");if(video){video.pause();video.removeAttribute("src");video.load();}viewer?.classList.remove("open");viewer?.setAttribute("aria-hidden","true");activeCommunityStories=[];activeCommunityStoryIndex=0;activeCommunityStoryOwnerId=null;}
 async function deleteCurrentCommunityStory(){
