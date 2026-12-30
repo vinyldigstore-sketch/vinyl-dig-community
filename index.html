@@ -1304,7 +1304,7 @@ function captureCommunityVideoCover(){
   }catch(error){el("postVideoCoverStatus").textContent="カバー画像を作成できませんでした。";}
  };
  if(Math.abs(video.currentTime-time)<0.08){capture();return;}
- video.addEventListener("seeked",capture,{once:true});video.currentTime=time;
+ video.currentTime=time;
 }
 el("postVideoCoverTime").addEventListener("input",()=>{
  const video=el("postVideoPreview");video.pause();video.currentTime=Number(el("postVideoCoverTime").value)||0;
