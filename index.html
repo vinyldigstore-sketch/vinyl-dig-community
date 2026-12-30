@@ -399,8 +399,8 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
 .community-story-composer.open{display:flex}
 .community-story-composer-card{width:min(520px,100%);max-height:96dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);padding:14px;display:grid;gap:12px}
 .community-story-preview{position:relative;width:min(100%,300px);height:min(55dvh,520px);margin:auto;background:#050505;overflow:hidden;display:grid;place-items:center;touch-action:pan-y}
-.community-story-preview video{width:100%;height:100%;object-fit:contain}
-.community-story-preview .community-story-overlay-text{pointer-events:auto;cursor:grab;user-select:none}
+.community-story-preview video{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.community-story-preview .community-story-overlay-text{pointer-events:none;user-select:none}
 .community-story-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .community-story-tools label{display:grid;gap:5px;color:var(--muted);font-size:10px}
 .community-story-tools input,.community-story-tools select{width:100%;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:9px}
@@ -1118,11 +1118,30 @@ async function publishCommunityStory(file){
  el("communityStoryComposer").classList.add("open");el("communityStoryComposer").setAttribute("aria-hidden","false");el("communityStoryOverlayInput").focus();
 }
 function updateStoryComposerPreview(){const text=el("communityStoryPreviewText"),overlay=currentStoryOverlay();text.dataset.x=String(overlay.x);text.dataset.y=String(overlay.y);styleCommunityStoryText(text,overlay);}
-["communityStoryOverlayInput","communityStoryOverlayColor","communityStoryOverlaySize","communityStoryOverlayBackground"].forEach(id=>el(id)?.addEventListener("input",updateStoryComposerPreview));
-(function enableStoryTextDrag(){const node=el("communityStoryPreviewText"),area=el("communityStoryPreview");if(!node||!area)return;let dragging=false;node.addEventListener("pointerdown",event=>{if(!node.textContent)return;dragging=true;node.setPointerCapture(event.pointerId);event.preventDefault();});node.addEventListener("pointermove",event=>{if(!dragging)return;const rect=area.getBoundingClientRect();node.dataset.x=String(Math.max(6,Math.min(94,(event.clientX-rect.left)/rect.width*100)));node.dataset.y=String(Math.max(6,Math.min(94,(event.clientY-rect.top)/rect.height*100)));updateStoryComposerPreview();});node.addEventListener("pointerup",()=>dragging=false);node.addEventListener("pointercancel",()=>dragging=false);})();
-el("communityStoryComposerCancel")?.addEventListener("click",closeCommunityStoryComposer);
-el("communityStoryComposer")?.addEventListener("click",event=>{if(event.target.id==="communityStoryComposer")closeCommunityStoryComposer();});
-el("communityStoryComposerPublish")?.addEventListener("click",async()=>{
+function initCommunityStoryComposer(){
+ ["communityStoryOverlayInput","communityStoryOverlayColor","communityStoryOverlaySize","communityStoryOverlayBackground"].forEach(id=>el(id)?.addEventListener("input",updateStoryComposerPreview));
+ const node=el("communityStoryPreviewText"),area=el("communityStoryPreview");
+ if(node&&area){
+  let dragging=false;
+  area.addEventListener("pointerdown",event=>{
+   if(!node.textContent)return;
+   dragging=true;area.setPointerCapture(event.pointerId);event.preventDefault();
+   const rect=area.getBoundingClientRect();
+   node.dataset.x=String(Math.max(6,Math.min(94,(event.clientX-rect.left)/rect.width*100)));
+   node.dataset.y=String(Math.max(6,Math.min(94,(event.clientY-rect.top)/rect.height*100)));
+   updateStoryComposerPreview();
+  });
+  area.addEventListener("pointermove",event=>{
+   if(!dragging)return;const rect=area.getBoundingClientRect();
+   node.dataset.x=String(Math.max(6,Math.min(94,(event.clientX-rect.left)/rect.width*100)));
+   node.dataset.y=String(Math.max(6,Math.min(94,(event.clientY-rect.top)/rect.height*100)));
+   updateStoryComposerPreview();
+  });
+  const stop=()=>{dragging=false;};area.addEventListener("pointerup",stop);area.addEventListener("pointercancel",stop);area.addEventListener("lostpointercapture",stop);
+ }
+ el("communityStoryComposerCancel")?.addEventListener("click",closeCommunityStoryComposer);
+ el("communityStoryComposer")?.addEventListener("click",event=>{if(event.target.id==="communityStoryComposer")closeCommunityStoryComposer();});
+ el("communityStoryComposerPublish")?.addEventListener("click",async()=>{
  const file=pendingCommunityStoryFile;if(!file||!session)return;
  const button=el("communityStoryComposerPublish"),status=el("communityStoryComposerStatus"),addButton=el("addCommunityStory");
  storyOverlay=currentStoryOverlay();button.disabled=true;button.textContent="UPLOADING…";addButton.disabled=true;
@@ -1137,6 +1156,8 @@ el("communityStoryComposerPublish")?.addEventListener("click",async()=>{
  }catch(error){console.error("[COMMUNITY story publish]",error);if(uploaded&&path)await db.storage.from(COMMUNITY_STORY_BUCKET).remove([path]);showNotice(error?.message||"ストーリーズを公開できませんでした。");status.textContent="";}
  finally{button.disabled=false;button.textContent="PUBLISH STORY";addButton.disabled=false;addButton.textContent="＋ ADD STORY";}
 });
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initCommunityStoryComposer,{once:true});else initCommunityStoryComposer();
 
 el("addCommunityStory")?.addEventListener("click",()=>el("communityStoryFile")?.click());
 el("communityStoryFile")?.addEventListener("change",event=>{const f=event.target.files?.[0];if(f)publishCommunityStory(f);});
