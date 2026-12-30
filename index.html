@@ -1101,10 +1101,17 @@ async function publishCommunityStory(file){
 el("addCommunityStory")?.addEventListener("click",()=>el("communityStoryFile")?.click());
 el("communityStoryFile")?.addEventListener("change",event=>{const f=event.target.files?.[0];if(f)publishCommunityStory(f);});
 el("myCommunityProfileAvatar")?.addEventListener("click",()=>openCommunityStoryViewer(session?.user?.id,el("myCommunityProfileName")?.textContent,true));
-el("communityStoryClose")?.addEventListener("click",closeCommunityStoryViewer);
-el("communityStoryNext")?.addEventListener("click",()=>showCommunityStoryAt(activeCommunityStoryIndex+1,activeCommunityStoryOwnerId===session?.user?.id));
-el("communityStoryPrev")?.addEventListener("click",()=>showCommunityStoryAt(activeCommunityStoryIndex-1,activeCommunityStoryOwnerId===session?.user?.id));
-el("communityStoryDelete")?.addEventListener("click",deleteCurrentCommunityStory);
+/* Story viewer controls are rendered after the main scripts; delegate clicks so they are bound reliably. */
+document.addEventListener("click",event=>{
+ const close=event.target.closest("#communityStoryClose");
+ if(close){event.preventDefault();closeCommunityStoryViewer();return;}
+ const remove=event.target.closest("#communityStoryDelete");
+ if(remove){event.preventDefault();deleteCurrentCommunityStory();return;}
+ const next=event.target.closest("#communityStoryNext");
+ if(next){event.preventDefault();showCommunityStoryAt(activeCommunityStoryIndex+1,activeCommunityStoryOwnerId===session?.user?.id);return;}
+ const prev=event.target.closest("#communityStoryPrev");
+ if(prev){event.preventDefault();showCommunityStoryAt(activeCommunityStoryIndex-1,activeCommunityStoryOwnerId===session?.user?.id);return;}
+});
 document.addEventListener("keydown",event=>{if(!el("communityStoryViewer")?.classList.contains("open"))return;if(event.key==="Escape")closeCommunityStoryViewer();if(event.key==="ArrowRight")el("communityStoryNext").click();if(event.key==="ArrowLeft")el("communityStoryPrev").click();});
 document.addEventListener("click",event=>{const t=event.target.closest(".story-avatar-trigger[data-story-user-id]");if(!t||t.id==="myCommunityProfileAvatar")return;event.preventDefault();event.stopPropagation();openCommunityStoryViewer(t.dataset.storyUserId,t.dataset.storyUsername,t.dataset.storyOwner==="true");});
 
