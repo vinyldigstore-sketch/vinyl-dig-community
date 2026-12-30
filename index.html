@@ -1142,7 +1142,7 @@ async function loadCommunityPosts(focusPostId=null,feedMode="all"){
  }
  let postsQuery=db.from("community_posts").select("id,user_id,body,image_url,visibility,created_at");
  if(feedMode==="following"){
-  postsQuery=postsQuery.eq("visibility","public");
+  postsQuery=postsQuery.in("visibility",["public","followers"]);
   if(followedIds.length)postsQuery=postsQuery.in("user_id",followedIds);
  }
  const postResult=feedMode==="following"&&!followedIds.length?{data:[],error:null}:await postsQuery.order("created_at",{ascending:false}).limit(30);
@@ -1153,7 +1153,7 @@ async function loadCommunityPosts(focusPostId=null,feedMode="all"){
  if(requestedFocusPostId&&!visiblePosts.some(p=>p.id===requestedFocusPostId)){
   const focused=await db.from("community_posts").select("id,user_id,body,image_url,visibility,created_at").eq("id",requestedFocusPostId).maybeSingle();
   if(focused.error)console.error("[COMMUNITY focused post]",focused.error);
-  if(focused.data&&focused.data.visibility==="public"&&(feedMode!=="following"||followedIds?.includes(focused.data.user_id)))visiblePosts=[focused.data,...visiblePosts];
+  if(focused.data&&["public","followers"].includes(focused.data.visibility)&&(feedMode!=="following"||followedIds?.includes(focused.data.user_id)))visiblePosts=[focused.data,...visiblePosts];
  }
  const feedPosts=visiblePosts;
  const renderPosts=activeCommunityPostId?feedPosts.filter(p=>p.id===activeCommunityPostId):feedPosts;
