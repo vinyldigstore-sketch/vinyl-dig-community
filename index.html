@@ -1921,4 +1921,41 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
 })();
 </script>
 <div id="communityStoryViewer" class="community-story-viewer" aria-hidden="true"><div class="community-story-progress" id="communityStoryProgress"></div><div id="communityStoryCountLabel" class="community-story-count-label" aria-live="polite"></div><button type="button" class="community-story-close" id="communityStoryClose" aria-label="閉じる">×</button><div class="community-story-owner" id="communityStoryOwner"></div><video id="communityStoryVideo" playsinline autoplay preload="metadata"></video><img id="communityStoryImage" alt="Story photo" style="display:none;height:100%;width:100%;max-width:520px;object-fit:contain;background:#080908"><div id="communityStoryTextLayer" class="community-story-text-layer community-story-overlay-text" aria-live="off"></div><a id="communityStoryMusicLayer" class="community-story-music-sticker" target="_blank" rel="noopener noreferrer" style="display:none"></a><button type="button" class="community-story-zone story-prev" id="communityStoryPrev" aria-label="前へ"></button><button type="button" class="community-story-zone story-next" id="communityStoryNext" aria-label="次へ"></button><button type="button" class="community-story-delete" id="communityStoryDelete" style="display:none">DELETE STORY</button></div>
-<div id="communityStoryComposer" class="community-story-composer" aria-hidden="true"><div class="community-story-composer-card"><div><div class="detail-label">ADD TEXT TO YOUR STORY</div><p style="margin:5px 0 0;color:var(--muted);font-size:11px">文字をドラッグして好きな位置に配置できます。</p></div><div id="communityStoryPreview" class="community-story-preview"><video id="communityStoryPreviewVideo" playsinline muted loop></video><img id="communityStoryPreviewImage" alt="Story photo preview" style="display:none;width:100%;height:100%;object-fit:contain;pointer-events:none"><div id="communityStoryPreviewText" class="community-story-overlay-text" hidden></div><a id="communityStoryPreviewMusic" class="community-story-music-sticker" target="_blank" rel="noopener noreferrer" style="display:none;pointer-events:none"></a></div><label style="display:grid;gap:5px;font-size:10px;color:var(--muted)">TEXT<input id="communityStoryOverlayInput" maxlength="140" placeholder="ストーリーに文字を追加…" class="search" style="width:100%"></label><div class="community-story-tools"><label>文字色<input id="communityStoryOverlayColor" type="color" value="#ffffff"></label><label>文字サイズ<select id="communityStoryOverlaySize"><option value="small">SMALL</option><option value="medium" selected>MEDIUM</option><option value="large">LARGE</option></select></label></div><label style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)"><input id="communityStoryOverlayBackground" type="checkbox"> 文字の背景を付ける</label><div class="detail-label" style="margin-top:8px">MUSIC STICKER</div><label style="display:grid;gap:5px;font-size:10px;color:var(--muted)">曲名<input id="communityStoryMusicTitle" maxlength="100" placeholder="SONG TITLE" class="search" style="width:100%"></label><label style="display:grid;gap:5px;font-size:10px;color:var(--muted)">アーティスト<input id="communityStoryMusicArtist" maxlength="100" placeholder="ARTIST" class="search" style="width:100%"></label><label style="display:grid;gap:5px;font-size:10px;color:var(--muted)">Spotify / Apple Music などの楽曲URL<input id="communityStoryMusicUrl" type="url" maxlength="500" placeholder="https://open.spotify.com/…" class="search" style="width:100%"></label><div class="community-story-composer-actions"><button type="button" class="filter" id="communityStoryComposerCancel">CANCEL</button><button type="button" class="filter active" id="communityStoryComposerPublish">PUBLISH STORY</button></div><p id="communityStoryComposerStatus" style="margin:0;color:var(--muted);font-size:10px"></p></div></div></body></html>
+<div id="communityStoryComposer" class="community-story-composer" aria-hidden="true"><div class="community-story-composer-card"><div><div class="detail-label">ADD TEXT TO YOUR STORY</div><p style="margin:5px 0 0;color:var(--muted);font-size:11px">文字をドラッグして好きな位置に配置できます。</p></div><div id="communityStoryPreview" class="community-story-preview"><video id="communityStoryPreviewVideo" playsinline muted loop></video><img id="communityStoryPreviewImage" alt="Story photo preview" style="display:none;width:100%;height:100%;object-fit:contain;pointer-events:none"><div id="communityStoryPreviewText" class="community-story-overlay-text" hidden></div><a id="communityStoryPreviewMusic" class="community-story-music-sticker" target="_blank" rel="noopener noreferrer" style="display:none;pointer-events:none"></a></div><label style="display:grid;gap:5px;font-size:10px;color:var(--muted)">TEXT<input id="communityStoryOverlayInput" maxlength="140" placeholder="ストーリーに文字を追加…" class="search" style="width:100%"></label><div class="community-story-tools"><label>文字色<input id="communityStoryOverlayColor" type="color" value="#ffffff"></label><label>文字サイズ<select id="communityStoryOverlaySize"><option value="small">SMALL</option><option value="medium" selected>MEDIUM</option><option value="large">LARGE</option></select></label></div><label style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)"><input id="communityStoryOverlayBackground" type="checkbox"> 文字の背景を付ける</label><div class="detail-label" style="margin-top:8px">MUSIC STICKER</div><label style="display:grid;gap:5px;font-size:10px;color:var(--muted)">曲名<input id="communityStoryMusicTitle" maxlength="100" placeholder="SONG TITLE" class="search" style="width:100%"></label><label style="display:grid;gap:5px;font-size:10px;color:var(--muted)">アーティスト<input id="communityStoryMusicArtist" maxlength="100" placeholder="ARTIST" class="search" style="width:100%"></label><label style="display:grid;gap:5px;font-size:10px;color:var(--muted)">Spotify / Apple Music などの楽曲URL<input id="communityStoryMusicUrl" type="url" maxlength="500" placeholder="https://open.spotify.com/…" class="search" style="width:100%"></label><div class="community-story-composer-actions"><button type="button" class="filter" id="communityStoryComposerCancel">CANCEL</button><button type="button" class="filter active" id="communityStoryComposerPublish">PUBLISH STORY</button></div><p id="communityStoryComposerStatus" style="margin:0;color:var(--muted);font-size:10px"></p></div></div>
+<script>
+/* Accept a short-lived, parent-origin-verified central session handoff. */
+(function(){
+  const parentOrigin='https://vinyldigstore.com';
+  const target='community';
+  let applying=false, completed=false;
+  function reply(payload){window.parent.postMessage(Object.assign({target},payload),parentOrigin);}
+  async function applySession(centralSession){
+    if(applying||completed)return;
+    applying=true;
+    try{
+      if(!centralSession||typeof centralSession.access_token!=='string'||typeof centralSession.refresh_token!=='string')throw new Error('Invalid session payload');
+      const client=await ensureSupabase();
+      const {data,error}=await client.auth.setSession({access_token:centralSession.access_token,refresh_token:centralSession.refresh_token});
+      if(error||!data.session)throw error||new Error('No session was returned');
+      const verified=await client.auth.getUser(data.session.access_token);
+      if(verified.error||!verified.data.user||verified.data.user.id!==data.session.user.id)throw verified.error||new Error('Session validation failed');
+      await updateAuthUI();
+      completed=true;
+      reply({type:'VD_CENTRAL_AUTH_RESULT',ok:true,user_id:data.session.user.id});
+    }catch(error){
+      console.warn('[VINYL DIG central session handoff] Community session could not be restored.');
+      reply({type:'VD_CENTRAL_AUTH_RESULT',ok:false,reason:'session_rejected'});
+    }finally{applying=false;}
+  }
+  function handleMessage(event){
+    if(event.origin!==parentOrigin||event.source!==window.parent)return;
+    const data=event.data||{};
+    if(data.target!==target)return;
+    if(data.type==='VD_CENTRAL_AUTH_PING'){reply({type:'VD_CENTRAL_AUTH_READY'});return;}
+    if(data.type==='VD_CENTRAL_AUTH_SESSION')void applySession(data.session);
+  }
+  window.addEventListener('message',handleMessage);
+  reply({type:'VD_CENTRAL_AUTH_READY'});
+})();
+</script>
+</body></html>
