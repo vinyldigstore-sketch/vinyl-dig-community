@@ -9,6 +9,7 @@ gtag('js', new Date());
 gtag('config', 'G-JD0PPYYTG5', {send_page_view:true, site_section:'vinyl_dig_community'});
 </script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script id="vd-home-embed-mode">(function(){if(new URLSearchParams(location.search).get("embed")==="home"){document.documentElement.classList.add("vd-home-embed");}})();</script>
 <meta name="theme-color" content="#171815">
 <title>VINYL DIG COMMUNITY | VINYL DIG</title>
 <style>
@@ -426,7 +427,12 @@ main.community-only.collectors-only-mode #publicProfileDetail .collector-record-
 .community-story-tools input,.community-story-tools select{width:100%;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:9px}
 .community-story-composer-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:480px){.community-story-composer-card{padding:10px}.community-story-preview{height:48dvh}}
-.community-story-music-sticker{position:absolute;z-index:5;left:50%;bottom:8%;transform:translateX(-50%);max-width:86%;padding:10px 14px;background:rgba(18,19,17,.88);border:1px solid var(--gold);color:var(--ink);font-size:11px;line-height:1.4;text-align:center;text-decoration:none;letter-spacing:.04em;overflow-wrap:anywhere;border-radius:3px;box-shadow:0 5px 20px #0008}</style>
+.community-story-music-sticker{position:absolute;z-index:5;left:50%;bottom:8%;transform:translateX(-50%);max-width:86%;padding:10px 14px;background:rgba(18,19,17,.88);border:1px solid var(--gold);color:var(--ink);font-size:11px;line-height:1.4;text-align:center;text-decoration:none;letter-spacing:.04em;overflow-wrap:anywhere;border-radius:3px;box-shadow:0 5px 20px #0008}
+/* HOMEPAGE EMBED ONLY: keep mobile navigation in content flow, not pinned to iframe viewport. */
+html.vd-home-embed,html.vd-home-embed body{height:auto!important;min-height:0!important}
+html.vd-home-embed .community-only{position:relative!important;height:auto!important;min-height:0!important;padding-bottom:96px!important}
+@media(max-width:760px){html.vd-home-embed .community-bottom-nav{position:absolute!important;left:14px!important;right:14px!important;bottom:0!important;width:auto!important}}
+</style>
 <style id="vd-central-login-only">#authPanel,#authPanel.auth-panel,#authPanel #authFields,#authPanel #authMessage,#authPanel #signIn,#authPanel #communitySignUpLink,#authPanel #signOut{display:none!important;visibility:hidden!important;}</style>
 <style id="vd-hide-visible-scrollbars">
 /* Hide visible scrollbar tracks/thumbs while preserving scrolling */
@@ -1968,13 +1974,25 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
 <script id="vd-embed-height-bridge">
 (function(){
   if(!window.parent||window.parent===window)return;
-  var last=0,queued=false;
-  function report(){queued=false;var h=Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0);if(Math.abs(h-last)<8)return;last=h;window.parent.postMessage({type:'VD_EMBED_HEIGHT',height:h},'*');}
+  var queued=false,last=0;
+  function report(){
+    queued=false;
+    var shell=document.querySelector('main.community-only');
+    if(!shell)return;
+    var h=Math.ceil(shell.scrollHeight);
+    if(!Number.isFinite(h)||h<1||Math.abs(h-last)<4)return;
+    last=h;
+    window.parent.postMessage({type:'VD_EMBED_HEIGHT',height:h},'https://vinyldigstore.com');
+  }
   function schedule(){if(queued)return;queued=true;requestAnimationFrame(report);}
-  new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true,attributes:true,characterData:true});
-  window.addEventListener('load',schedule);window.addEventListener('resize',schedule);
-  if('ResizeObserver'in window){new ResizeObserver(schedule).observe(document.documentElement);}
-  setTimeout(schedule,0);setTimeout(schedule,500);setTimeout(schedule,1500);setTimeout(schedule,3000);
+  var shell=document.querySelector('main.community-only');
+  if(shell){
+    new MutationObserver(schedule).observe(shell,{childList:true,subtree:true,attributes:true,characterData:true});
+    if('ResizeObserver'in window)new ResizeObserver(schedule).observe(shell);
+  }
+  window.addEventListener('load',schedule);
+  window.addEventListener('resize',schedule);
+  setTimeout(schedule,0);setTimeout(schedule,250);setTimeout(schedule,750);setTimeout(schedule,1500);
 })();
 </script>
 </body></html>
