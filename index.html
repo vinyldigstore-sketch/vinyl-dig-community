@@ -1969,23 +1969,11 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
 (function(){
   if(!window.parent||window.parent===window)return;
   var last=0,queued=false;
-  function report(){
-    queued=false;
-    /* Measure the app content, not the iframe viewport. documentElement.scrollHeight
-       is never smaller than the current iframe height and can therefore lock in
-       an oversized height after an authenticated view has expanded the frame. */
-    var main=document.querySelector('main.community-only');
-    if(!main)return;
-    var rect=main.getBoundingClientRect();
-    var h=Math.ceil(rect.top+main.scrollHeight);
-    if(!Number.isFinite(h)||h<1||Math.abs(h-last)<8)return;
-    last=h;
-    window.parent.postMessage({type:'VD_EMBED_HEIGHT',height:h},'*');
-  }
+  function report(){queued=false;var h=Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0);if(Math.abs(h-last)<8)return;last=h;window.parent.postMessage({type:'VD_EMBED_HEIGHT',height:h},'*');}
   function schedule(){if(queued)return;queued=true;requestAnimationFrame(report);}
   new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true,attributes:true,characterData:true});
   window.addEventListener('load',schedule);window.addEventListener('resize',schedule);
-  if('ResizeObserver'in window){var main=document.querySelector('main.community-only');if(main)new ResizeObserver(schedule).observe(main);}
+  if('ResizeObserver'in window){new ResizeObserver(schedule).observe(document.documentElement);}
   setTimeout(schedule,0);setTimeout(schedule,500);setTimeout(schedule,1500);setTimeout(schedule,3000);
 })();
 </script>
