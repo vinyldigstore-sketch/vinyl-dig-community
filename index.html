@@ -1875,6 +1875,7 @@ ensureSupabase().then(()=>{db.auth.onAuthStateChange(()=>{setTimeout(updateAuthU
   event.stopImmediatePropagation();
 
   shell.classList.remove(...modes);
+  if(window.parent!==window){window.parent.postMessage({type:destination==='profile'?'VD_COMMUNITY_PROFILE_MODE':'VD_COMMUNITY_OTHER_MODE'},'https://vinyldigstore.com');}
   /* Leaving a public collector profile must clear its URL state and inline force-hide styles. */
   const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete('collector');history.replaceState({},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
   ['communityFeed','directMessages','communityNotifications','profilePanel','authPanel'].forEach(id=>{const node=get(id);if(node)node.style.removeProperty('display');});
